@@ -8,7 +8,7 @@ module Bundler
   module Picoruby
     LIB = File.expand_path("../../picoruby/lib", __dir__)
     STDLIB_KEYS = %w[sitelibdir sitearchdir sitedir vendorlibdir vendorarchdir vendordir rubylibdir rubyarchdir].freeze
-    FEATURES = %w[rubygems thread process_system].freeze
+    FEATURES = %w[picoruby_compat rubygems thread process_system].freeze
     DEFAULT_HEAP_SIZE = "131072".freeze
     USAGE = <<~TEXT.freeze
       usage: bundle picoruby exec <script|command> [args]
