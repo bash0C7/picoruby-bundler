@@ -1,58 +1,58 @@
 # picoruby-bundler
 
-CRubyで動いているRubyのscriptやappを、使っているgemはそのままに、PicoRubyで動かすためのBundler pluginです。
+A Bundler plugin that runs your Ruby scripts and apps, which run on CRuby, on PicoRuby with the same gems.
 
-## 用意
+## Requirements
 
-- CRuby 3.4以上
-- このrepoのbuild configでbuildしたPicoRuby
+- CRuby 3.4 or later
+- PicoRuby built with this repository's build config
 
-PicoRubyは次のようにbuildします。`<picoruby>`はPicoRuby（https://github.com/picoruby/picoruby）のcheckout、`<picoruby-bundler>`はこのrepoのcheckoutのpathです。
+Build PicoRuby as follows, where `<picoruby>` is a checkout of PicoRuby (https://github.com/picoruby/picoruby) and `<picoruby-bundler>` is a checkout of this repository.
 
 ```
 rake -C <picoruby> MRUBY_CONFIG=<picoruby-bundler>/picoruby/build_config/host-bundler.rb
 ```
 
-OpenSSLがcompilerの既定の検索先に無いときは、`CFLAGS=-I<openssl>/include LDFLAGS=-L<openssl>/lib`を足します。
+If OpenSSL is not on the compiler's default search path, add `CFLAGS=-I<openssl>/include LDFLAGS=-L<openssl>/lib`.
 
-できた`<picoruby>/bin/picoruby`を`PATH`に置くか、環境変数`PICORUBY`にpathを入れます。
+Put the resulting `<picoruby>/bin/picoruby` on `PATH`, or set the environment variable `PICORUBY` to its path.
 
-## pluginの入れ方
+## Installing the plugin
 
-appの`Gemfile`の`source`の行の後に、次の行を足して、CRubyで`bundle install`します。
+Add this line after the `source` line of your app's `Gemfile`, then run `bundle install` on CRuby.
 
 ```ruby
 plugin "bundler-picoruby", git: "https://github.com/bash0C7/picoruby-bundler"
 ```
 
-## 使い方
+## Usage
 
 ```
 bundle picoruby exec <command> [args]
 ```
 
-`<command>`は、fileのpath、gemのcommand名、`PATH`のcommand名のどれでもよいです。
+`<command>` can be a file path, a gem's command name, or a command name on `PATH`.
 
-動かないときは、`bundle picoruby doctor`で、PicoRubyで動かす準備ができているかを確かめます。
+If something does not run, `bundle picoruby doctor` tells you whether everything needed to run on PicoRuby is in place.
 
-C拡張を持つgemは、PicoRubyに代わりがあるときだけ動きます。
+Gems with C extensions run only when PicoRuby has a replacement for them.
 
-## 例
+## Examples
 
-| app | appに要るもの | 起動 |
+| App | What the app needs | Start |
 | --- | --- | --- |
-| script | 無し | `bundle picoruby exec hello.rb` |
-| Rackのapp（Sinatraなど） | `Gemfile`の`gem "rackup"` | `bundle picoruby exec rackup config.ru` |
-| Rails | `config/application.rb`の`config.action_view.erb_implementation = :erubi` | `bundle picoruby exec bin/rails server` |
+| Script | Nothing | `bundle picoruby exec hello.rb` |
+| Rack app (Sinatra and others) | `gem "rackup"` in the `Gemfile` | `bundle picoruby exec rackup config.ru` |
+| Rails | `config.action_view.erb_implementation = :erubi` in `config/application.rb` | `bundle picoruby exec bin/rails server` |
 
-Railsのappを新しく作るときは、`rails new <app> -m <picoruby-bundler>/examples/rails/template.rb`で作ると、pluginの入れ方と上の設定が済んだappになり、`bin/rails server`でPicoRubyのserverが起動します。
+To create a new Rails app, run `rails new <app> -m <picoruby-bundler>/examples/rails/template.rb`. The app comes with the plugin installed and the setting above, and `bin/rails server` starts the server on PicoRuby.
 
-## 環境変数
+## Environment variables
 
-| 名前 | 意味 |
+| Name | Meaning |
 | --- | --- |
-| `PICORUBY` | 使うPicoRubyのbinaryのpath。無ければ`PATH`の`picoruby` |
-| `PICORUBY_HEAP_SIZE` | PicoRubyのheapの大きさ（KB）。無ければ`131072` |
+| `PICORUBY` | Path of the PicoRuby binary to use. Defaults to `picoruby` on `PATH` |
+| `PICORUBY_HEAP_SIZE` | PicoRuby's heap size in KB. Defaults to `131072` |
 
 ## License
 
