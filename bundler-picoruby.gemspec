@@ -4,7 +4,7 @@ Gem::Specification.new do |spec|
   spec.summary = "Bundler plugin that writes the load path, the gem list and RbConfig for PicoRuby at bundle install"
   spec.authors = ["bash0C7"]
   spec.license = "MIT"
-  spec.required_ruby_version = ">= 3.2"
+  spec.required_ruby_version = ">= 3.4"
   spec.files = ["plugins.rb"] + Dir["lib/**/*.rb", "picoruby/lib/**/*.rb"]
   spec.require_paths = ["lib"]
 end

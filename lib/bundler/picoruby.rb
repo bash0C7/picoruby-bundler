@@ -1,5 +1,7 @@
 require "fileutils"
 require "json"
+require "open3"
+require "prism"
 require "rbconfig"
 
 module Bundler
@@ -7,6 +9,151 @@ module Bundler
     LIB = File.expand_path("../../picoruby/lib", __dir__)
     STDLIB_KEYS = %w[sitelibdir sitearchdir sitedir vendorlibdir vendorarchdir vendordir rubylibdir rubyarchdir].freeze
     FEATURES = %w[rubygems thread process_system].freeze
+    DEFAULT_HEAP_SIZE = "131072".freeze
+    USAGE = <<~TEXT.freeze
+      usage: bundle picoruby exec <script|command> [args]
+             bundle picoruby shims
+             bundle picoruby doctor
+    TEXT
+
+    class Manifest < Prism::Visitor
+      attr_reader :constants, :load_path
+
+      def self.read(path)
+        manifest = new
+        Prism.parse_file(path).value.accept(manifest)
+        manifest
+      end
+
+      def initialize
+        @constants = {}
+        @load_path = []
+      end
+
+      def visit_constant_write_node(node)
+        @constants[node.name] = node.value.unescaped if node.value.is_a?(Prism::StringNode)
+        super
+      end
+
+      def visit_call_node(node)
+        if node.receiver.is_a?(Prism::GlobalVariableReadNode) && node.receiver.name == :$LOAD_PATH
+          paths = node.arguments.arguments.map { |arg| arg.is_a?(Prism::StringNode) ? arg.unescaped : @constants.fetch(arg.name) }
+          case node.name
+          when :<< then @load_path.concat(paths)
+          when :unshift then @load_path.unshift(*paths)
+          end
+        end
+        super
+      end
+    end
+
+    def self.dir
+      File.join(Bundler.root.to_s, ".bundle", "picoruby")
+    end
+
+    def self.binary
+      Bundler.which(ENV.fetch("PICORUBY", "picoruby"))
+    end
+
+    def self.run(args)
+      subcommand, *rest = args
+      status =
+        case subcommand
+        when "exec" then exec_script(rest)
+        when "shims" then shims
+        when "doctor" then doctor
+        when "--help" then puts(USAGE) || 0
+        else
+          warn USAGE
+          1
+        end
+      exit status
+    end
+
+    def self.exec_script(args)
+      cmd, *rest = args
+      return fail_with("bundler: exec needs a command to run", 128) if cmd.nil?
+      SharedHelpers.set_bundle_environment
+      script = resolve(cmd)
+      return fail_with("bundler: command not found: #{cmd}", 127) if script.nil?
+      binary = self.binary
+      return fail_with("picoruby: binary not found (set PICORUBY or put picoruby on PATH)", 127) if binary.nil?
+      setup = File.join(dir, "setup.rb")
+      return fail_with("picoruby: #{setup} not found (run bundle install)", 127) unless File.file?(setup)
+      ENV["PICORUBY_HEAP_SIZE"] ||= DEFAULT_HEAP_SIZE
+      Kernel.exec(binary, "-r", setup, script, *rest)
+    end
+
+    def self.resolve(cmd)
+      return cmd if File.file?(cmd)
+      spec = Bundler.definition.specs.find { |candidate| candidate.executables.include?(cmd) }
+      spec ? spec.bin_file(cmd) : Bundler.which(cmd)
+    end
+
+    def self.fail_with(message, status)
+      warn message
+      status
+    end
+
+    def self.owners
+      owners = Bundler.definition.specs.each_with_object({}) do |spec, map|
+        spec.full_require_paths.each { |path| map[path] = spec.full_name }
+      end
+      STDLIB_KEYS.each { |key| owners[RbConfig::CONFIG.fetch(key)] ||= "ruby stdlib" }
+      owners
+    end
+
+    def self.hidden_names(relative)
+      feature = relative.delete_suffix(".rb")
+      return %w[.rb .so .bundle].map { |ext| "#{feature}#{ext}" } unless feature.end_with?(".so")
+      base = feature.delete_suffix(".so")
+      %W[#{base}.so #{base}.bundle]
+    end
+
+    def self.shims
+      manifest = Manifest.read(File.join(dir, "setup.rb"))
+      lib = manifest.constants.fetch(:LIB)
+      others = manifest.load_path - [lib]
+      owners = self.owners
+      Dir.glob("**/*.rb", base: lib).sort.each do |relative|
+        puts relative
+        hidden = others.product(hidden_names(relative)).map { |path, name| [path, File.join(path, name)] }.select { |_, file| File.file?(file) }
+        puts "  hides nothing" if hidden.empty?
+        hidden.each { |path, file| puts "  hides #{owners.fetch(path, path)}  #{file}" }
+      end
+      0
+    end
+
+    def self.doctor
+      checks = []
+      binary = self.binary
+      if binary.nil?
+        checks << [false, "picoruby binary: not found (PICORUBY=#{ENV["PICORUBY"].inspect}, PATH lookup of picoruby)"]
+      else
+        out, status = Open3.capture2e(binary, "-e", "puts RUBY_DESCRIPTION")
+        checks << [status.success? && out.start_with?("picoruby"), "picoruby binary: #{binary} RUBY_DESCRIPTION=#{out.strip.inspect}"]
+      end
+
+      setup = File.join(dir, "setup.rb")
+      lock = Bundler.default_lockfile.to_s
+      generated = [setup, File.join(dir, "rbconfig.json")]
+      generated.each { |file| checks << [File.file?(file), "#{file}: #{File.file?(file) ? "exists" : "missing"}"] }
+      if File.file?(lock) && generated.all? { |file| File.file?(file) }
+        generated.each { |file| checks << [File.mtime(file) > File.mtime(lock), "#{file} (#{File.mtime(file)}) newer than #{lock} (#{File.mtime(lock)})"] }
+      else
+        checks << [false, "#{lock}: missing or manifest missing, cannot compare mtime"]
+      end
+
+      if File.file?(setup)
+        manifest = Manifest.read(setup)
+        missing = manifest.load_path.reject { |path| File.directory?(path) }
+        checks << [missing.empty?, "manifest load path: #{manifest.load_path.size} dirs, #{missing.size} missing"]
+        missing.each { |path| checks << [false, "missing dir: #{path}"] }
+      end
+
+      checks.each { |ok, message| puts "#{ok ? "ok" : "NG"} #{message}" }
+      checks.all?(&:first) ? 0 : 1
+    end
 
     def self.write(dir, gem_dirs:, requires:)
       FileUtils.mkdir_p(dir)
