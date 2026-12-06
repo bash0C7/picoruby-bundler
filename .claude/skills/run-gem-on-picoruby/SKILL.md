@@ -9,8 +9,8 @@ description: picoruby-bundlerで、あるgem、framework、test runner、appをP
 
 ## 0. 用意
 
-- PicoRubyを、READMEの「PicoRubyのbuild」の手順でbuildしておく。`<binary>`はそのbinaryのpath。
-- gemを入れた`Gemfile`を置くdirを`<dir>`とする。`Gemfile`には、READMEの「gemを読むscript」のpluginの行を足す。
+- PicoRubyを、READMEの「用意」の手順でbuildしておく。`<binary>`はそのbinaryのpath。
+- gemを入れた`Gemfile`を置くdirを`<dir>`とする。`Gemfile`には、READMEの「使い方」のpluginの行を足す。
 - `BUNDLE_GEMFILE=<dir>/Gemfile bundle install`で、`<dir>/.bundle/picoruby/setup.rb`を作る。
 
 ## 1. CRubyと並べて走らせる
@@ -49,6 +49,6 @@ PicoRubyで止まったら、CLAUDE.mdの「差の調べ方」で原因の行を
 
 ## 4. 結果を比べるtestを置く
 
-- test runnerなら、`test/frameworks`にsample（通るtestと落ちるtestを1つずつ）を置き、READMEの「`test/frameworks`のsample」のとおり`FRAMEWORKS`に足す。issueに回した穴が残るときは、`test/frameworks/unsupported.txt`に理由とissue番号を書く。
+- test runnerなら、`test/frameworks`にsample（通るtestと落ちるtestを1つずつ）を置き、DEVELOPMENT.mdの「`test/frameworks`のsample」のとおり`FRAMEWORKS`に足す。issueに回した穴が残るときは、`test/frameworks/unsupported.txt`に理由とissue番号を書く。
 - libraryなら、使うmethodごとに`test/stdlib`のtestを書く。揃えられないmethodは、`<name>_unsupported.txt`に理由とissue番号を書く。
 - serverとして動くappは、`test/sinatra`のように、同じrequestを両方へ送って応答を並べるscriptを置く。serverは、`lsof -nP -iTCP:<port> -sTCP:LISTEN`でPIDを確かめて止める。
