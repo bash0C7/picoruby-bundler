@@ -1,2 +1,2 @@
 test-unit: test-unit requires CRuby's English.rb, whose alias $ERROR_INFO $! PicoRuby's compiler rejects (Not implemented: PM_ALIAS_GLOBAL_VARIABLE_NODE)
-rspec: a failing expectation's RSpec::Expectations::ExpectationNotMetError is not caught by RSpec::Core::Example#run on PicoRuby; the summary says 0 failures and the error then ends the process
+rspec: mruby's rescue does not call === on a module matcher, so RSpec::Core::Example#run misses a failing example's error (#2); rspec's failure output requires ripper, which PicoRuby lacks (#3)
