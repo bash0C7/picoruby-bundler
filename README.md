@@ -1,8 +1,6 @@
 # picoruby-bundler
 
-CRubyのBundlerで入れたpure Rubyのgemを、PicoRubyで動かすためのBundler plugin（gem名は`bundler-picoruby`）です。
-
-CRubyで`bundle install`すると、pluginが`.bundle/picoruby/setup.rb`を書き出します。`bundle picoruby exec`は、この`setup.rb`を読んだPicoRubyで、scriptやcommandを動かします。PicoRubyに無い標準libraryやC拡張の代わりはpluginの中にあり、`setup.rb`が読み込みます。
+CRubyで動いているRubyのscriptやappを、使っているgemはそのままに、PicoRubyで動かすためのBundler pluginです。
 
 ## 用意
 
@@ -35,7 +33,7 @@ bundle picoruby exec <command> [args]
 
 `<command>`は、fileのpath、gemのcommand名、`PATH`のcommand名のどれでもよいです。
 
-動かないときは、`bundle picoruby doctor`でPicoRubyのbinaryと`setup.rb`が揃っているかを確かめます。
+動かないときは、`bundle picoruby doctor`で、PicoRubyで動かす準備ができているかを確かめます。
 
 C拡張を持つgemは、PicoRubyに代わりがあるときだけ動きます。
 
@@ -47,7 +45,7 @@ C拡張を持つgemは、PicoRubyに代わりがあるときだけ動きます�
 | Rackのapp（Sinatraなど） | `Gemfile`の`gem "rackup"` | `bundle picoruby exec rackup config.ru` |
 | Rails | `config/application.rb`の`config.action_view.erb_implementation = :erubi` | `bundle picoruby exec bin/rails server` |
 
-Railsのappを新しく作るときは、`rails new <app> -m <picoruby-bundler>/examples/rails/template.rb`で、pluginの行と`erubi`の設定が入り、`bin/rails server`だけでPicoRubyのserverが起動するようになります。
+Railsのappを新しく作るときは、`rails new <app> -m <picoruby-bundler>/examples/rails/template.rb`で作ると、pluginの入れ方と上の設定が済んだappになり、`bin/rails server`でPicoRubyのserverが起動します。
 
 ## 環境変数
 
