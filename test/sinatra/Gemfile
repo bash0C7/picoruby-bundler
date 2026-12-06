@@ -1,0 +1,6 @@
+source "https://rubygems.org"
+
+plugin "bundler-picoruby", path: "../.."
+
+gem "sinatra"
+gem "rackup"
