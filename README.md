@@ -83,6 +83,11 @@ rake test
 
 環境変数`PICORUBY`で、testするPicoRubyのbinaryを選びます。
 
+| task | すること |
+| --- | --- |
+| `rake test:stdlib` | `test/stdlib`の各testをCRubyとPicoRubyで走らせ、出力が同じことを確かめる |
+| `rake test:frameworks` | `test/frameworks`のminitest、test-unit、rspecのsampleをCRubyとPicoRubyで走らせ、test1件ずつの結果、集計の行、exit statusが同じことを確かめる。`test/frameworks/unsupported.txt`に載る道具は理由を出して飛ばす |
+
 ## License
 
 MIT

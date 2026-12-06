@@ -1,0 +1,2 @@
+test-unit: test-unit requires CRuby's English.rb, whose alias $ERROR_INFO $! PicoRuby's compiler rejects (Not implemented: PM_ALIAS_GLOBAL_VARIABLE_NODE)
+rspec: PicoRuby lists IO#initialize in IO.instance_methods(false), so RSpec::Core::OutputWrapper defines a forwarding initialize and RSpec.configure fails with ArgumentError

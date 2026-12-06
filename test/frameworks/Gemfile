@@ -1,0 +1,7 @@
+source "https://rubygems.org"
+
+plugin "bundler-picoruby", path: "../.."
+
+gem "minitest"
+gem "test-unit"
+gem "rspec"
