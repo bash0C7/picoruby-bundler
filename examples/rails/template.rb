@@ -1,11 +1,4 @@
-bundler_source =
-  if rails_template.match?(%r{\Ahttps?://})
-    %(git: "https://github.com/bash0C7/picoruby-bundler")
-  else
-    %(path: #{File.dirname(File.dirname(rails_template)).inspect})
-  end
-
-inject_into_file "Gemfile", "\nplugin \"bundler-picoruby\", #{bundler_source}\n", after: /^source .*\n/
+inject_into_file "Gemfile", "\nplugin \"bundler-picoruby\", git: \"https://github.com/bash0C7/picoruby-bundler\"\n", after: /^source .*\n/
 
 inject_into_file "config/application.rb", "    config.action_view.erb_implementation = :erubi\n", after: /^\s*config\.load_defaults .*\n/
 

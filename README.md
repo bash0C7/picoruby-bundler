@@ -1,12 +1,15 @@
 # picoruby-bundler
 
-CRubyのBundlerで入れたpure Rubyのgemを、PicoRubyで動かすためのBundler pluginです。
+CRubyのBundlerで入れたpure Rubyのgemを、PicoRubyで動かすためのBundler plugin（gem名は`bundler-picoruby`）です。
+
+CRubyで`bundle install`すると、pluginが`.bundle/picoruby/setup.rb`を書き出します。`bundle picoruby exec`は、この`setup.rb`を読んだPicoRubyで、scriptやcommandを動かします。PicoRubyに無い標準libraryやC拡張の代わりはpluginの中にあり、`setup.rb`が読み込みます。
 
 ## 用意
 
-CRuby 3.4以上が要ります。
+- CRuby 3.4以上
+- このrepoのbuild configでbuildしたPicoRuby
 
-PicoRubyを、このrepoのbuild configでbuildします。`<picoruby>`はPicoRuby（https://github.com/picoruby/picoruby）のcheckout、`<picoruby-bundler>`はこのrepoのcheckoutのpathです。
+PicoRubyは次のようにbuildします。`<picoruby>`はPicoRuby（https://github.com/picoruby/picoruby）のcheckout、`<picoruby-bundler>`はこのrepoのcheckoutのpathです。
 
 ```
 rake -C <picoruby> MRUBY_CONFIG=<picoruby-bundler>/picoruby/build_config/host-bundler.rb
@@ -16,41 +19,35 @@ OpenSSLがcompilerの既定の検索先に無いときは、`CFLAGS=-I<openssl>/
 
 できた`<picoruby>/bin/picoruby`を`PATH`に置くか、環境変数`PICORUBY`にpathを入れます。
 
+## pluginの入れ方
+
+appの`Gemfile`の`source`の行の後に、次の行を足して、CRubyで`bundle install`します。
+
+```ruby
+plugin "bundler-picoruby", git: "https://github.com/bash0C7/picoruby-bundler"
+```
+
 ## 使い方
 
-### script
+```
+bundle picoruby exec <command> [args]
+```
 
-1. `Gemfile`の`source`の行の後に、pluginの行を足します。
+`<command>`は、fileのpath、gemのcommand名、`PATH`のcommand名のどれでもよいです。
 
-   ```ruby
-   plugin "bundler-picoruby", path: "<picoruby-bundler>"
-   ```
-
-2. CRubyで`bundle install`します。
-3. PicoRubyで実行します。
-
-   ```
-   bundle picoruby exec <script> [args]
-   ```
+動かないときは、`bundle picoruby doctor`でPicoRubyのbinaryと`setup.rb`が揃っているかを確かめます。
 
 C拡張を持つgemは、PicoRubyに代わりがあるときだけ動きます。
 
-### Rails
+## 例
 
-```
-rails new <app> -m <picoruby-bundler>/templates/rails.rb
-cd <app>
-bin/rails server
-```
+| app | appに要るもの | 起動 |
+| --- | --- | --- |
+| script | 無し | `bundle picoruby exec hello.rb` |
+| Rackのapp（Sinatraなど） | `Gemfile`の`gem "rackup"` | `bundle picoruby exec rackup config.ru` |
+| Rails | `config/application.rb`の`config.action_view.erb_implementation = :erubi` | `bundle picoruby exec bin/rails server` |
 
-`bin/rails server`だけがPicoRubyで動き、それ以外の`bin/rails`のcommandはCRubyで動きます。
-
-## command
-
-| command | すること |
-| --- | --- |
-| `bundle picoruby exec <script> [args]` | PicoRubyで`<script>`を実行する。`<script>`は、fileのpath、gemのcommand名、`PATH`のcommand名のどれでもよい |
-| `bundle picoruby doctor` | PicoRubyのbinaryと、`bundle install`が作るfileが揃っているかを確かめる |
+Railsのappを新しく作るときは、`rails new <app> -m <picoruby-bundler>/examples/rails/template.rb`で、pluginの行と`erubi`の設定が入り、`bin/rails server`だけでPicoRubyのserverが起動するようになります。
 
 ## 環境変数
 
