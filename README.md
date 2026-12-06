@@ -5,13 +5,22 @@ A Bundler plugin that runs your Ruby scripts and apps, which run on CRuby, on Pi
 ## Requirements
 
 - CRuby 3.4 or later
-- PicoRuby built with this repository's build config
+- A PicoRuby build for your app, as described below
 
-Build PicoRuby as follows, where `<picoruby>` is a checkout of PicoRuby (https://github.com/picoruby/picoruby) and `<picoruby-bundler>` is a checkout of this repository.
+## Building PicoRuby
+
+Write a build config for PicoRuby (https://github.com/picoruby/picoruby) and build with it, where `<picoruby>` is a checkout of PicoRuby:
 
 ```
-rake -C <picoruby> MRUBY_CONFIG=<picoruby-bundler>/picoruby/build_config/host-bundler.rb
+rake -C <picoruby> MRUBY_CONFIG=<your build config>
 ```
+
+The build config needs the following.
+
+- Start from PicoRuby's `build_config/host-full.rb`. It has what picoruby-bundler uses, including the built-in gems `json`, `mbedtls` and `socket`.
+- Leave out each built-in gem that has the same name as a CRuby library your app needs. On PicoRuby, `require "<name>"` loads a built-in gem of that name before looking at your gems. A built-in gem `picoruby-<name>` or `mruby-<name>` is required as `<name>`, unless its `mrbgem.rake` sets another `require_name`. Leaving out a gem also leaves out the gems only it depends on.
+
+[examples/build_config/host-bundler.rb](examples/build_config/host-bundler.rb) is a build config that loads `host-full.rb` and leaves out `picoruby-logger` and `picoruby-net-http` (and with it `picoruby-uri`), so that `require "logger"` and `require "uri"` load CRuby's `logger` and `uri` gems, as Rails needs.
 
 If OpenSSL is not on the compiler's default search path, add `CFLAGS=-I<openssl>/include LDFLAGS=-L<openssl>/lib`.
 
