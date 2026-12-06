@@ -37,6 +37,23 @@ module Rackup
           buffer ? buffer.replace(data) : data
         end
 
+        def gets
+          size = @string.bytesize
+          return nil if @position >= size
+          index = @position
+          index += 1 while index < size && @string.getbyte(index) != 10
+          stop = index < size ? index + 1 : size
+          line = @string.byteslice(@position, stop - @position)
+          @position = stop
+          line
+        end
+
+        def each
+          while (line = gets)
+            yield line
+          end
+        end
+
         def rewind
           @position = 0
           0
