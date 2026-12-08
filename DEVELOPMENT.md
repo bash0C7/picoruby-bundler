@@ -62,10 +62,12 @@ A test consists of the following files. Adding `<name>` to `NAMES` in `test/stdl
 | File | Contents |
 | --- | --- |
 | `<name>_test.rb` | After `require_relative "check"`, a series of `check(label, expected) { ... }` and `check_raises(label, klass, message)`, ending with `check_finish`. Prints `ok <label>` on a match and `NG <label>: ...` otherwise |
-| `<name>_methods.txt` | The names of the methods and classes checked, one per line. CRuby's output needs an `ok` line whose label starts with that name as its first word |
+| `<name>_methods.txt` | The names of the methods and classes checked, one per line. CRuby's output needs an `ok` line whose label starts with that name as its first word. A list of a CRuby library's API is written by `dump_methods.rb`; a list of the behaviors one fix changes is written with its test |
 | `<name>_unsupported.txt` | Names from `<name>_methods.txt` that PicoRuby cannot match, as `<name>: <reason>`. These names need no `ok` line |
 
 Values that vary by OS or machine are printed rather than written as expected values. `run.rb` compares CRuby's and PicoRuby's output line by line.
+
+`ruby test/stdlib/dump_methods.rb [<dir>]` writes `rubygems_methods.txt` and `rbconfig_methods.txt` from the running CRuby into `test/stdlib`, or into `<dir>`.
 
 `run.rb` writes the `setup.rb` that PicoRuby loads from `bundler_require_fixtures/Gemfile`, as `bundle install` does for an app. The `bundler_require` test runs `Bundler.require` over the gems of that `Gemfile`: CRuby's Bundler on CRuby, and `picoruby/lib/bundler/setup.rb` on PicoRuby.
 
