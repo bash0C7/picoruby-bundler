@@ -28,11 +28,14 @@ Put the resulting `<picoruby>/bin/picoruby` on `PATH`, or set the environment va
 
 ## Installing the plugin
 
-Add this line after the `source` line of your app's `Gemfile`, then run `bundle install` on CRuby.
+Add these lines after the `source` line of your app's `Gemfile`, then run `bundle install` on CRuby.
 
 ```ruby
 plugin "bundler-picoruby", git: "https://github.com/bash0C7/picoruby-bundler"
+gem "picoruby-polyfill", git: "https://github.com/bash0C7/picoruby-polyfill"
 ```
+
+[picoruby-polyfill](https://github.com/bash0C7/picoruby-polyfill) provides CRuby's standard library, C extensions and core class behavior on PicoRuby.
 
 ## Usage
 
@@ -44,7 +47,7 @@ bundle picoruby exec <command> [args]
 
 If something does not run, `bundle picoruby doctor` tells you whether everything needed to run on PicoRuby is in place.
 
-Gems with C extensions run only when PicoRuby has a replacement for them.
+Gems with C extensions run only when PicoRuby or picoruby-polyfill has a replacement for them.
 
 ## Examples
 
@@ -54,7 +57,7 @@ Gems with C extensions run only when PicoRuby has a replacement for them.
 | Rack app (Sinatra and others) | `gem "rackup"` in the `Gemfile` | `bundle picoruby exec rackup config.ru` |
 | Rails | `config.action_view.erb_implementation = :erubi` in `config/application.rb` | `bundle picoruby exec bin/rails server` |
 
-To create a new Rails app, run `rails new <app> -m <picoruby-bundler>/examples/rails/template.rb`. The app comes with the plugin installed and the setting above, and `bin/rails server` starts the server on PicoRuby.
+To create a new Rails app, run `rails new <app> -m <picoruby-bundler>/examples/rails/template.rb`. The app's `Gemfile` has the lines from "Installing the plugin", `config/application.rb` has the setting in the table, and `bin/rails server` starts the server on PicoRuby.
 
 ## Environment variables
 

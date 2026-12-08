@@ -10,12 +10,13 @@ Do not make fixes tailored to a particular gem or framework. Treat a difference 
 
 ## Where changes go
 
-Change only this repository. Do not change PicoRuby itself, mruby, or installed gems.
+Change only this repository and picoruby-polyfill (https://github.com/bash0C7/picoruby-polyfill). Do not change PicoRuby itself, mruby, or installed gems.
 
 | Kind of difference | Place |
 | --- | --- |
-| A CRuby standard library or C extension is missing | `picoruby/lib/<feature>.rb`, named after CRuby's feature name |
-| A core class or method behaves differently | `picoruby/lib/picoruby_compat/<topic>.rb`, required from `picoruby/lib/picoruby_compat.rb` with `private_initialize` kept last |
+| How `setup.rb` is written, or a `bundle picoruby` subcommand | `lib/bundler/picoruby.rb` |
+| Bundler, RubyGems, RbConfig or the Rack handler behaves differently on PicoRuby | `picoruby/lib/<feature>.rb`, named after CRuby's feature name |
+| Any other CRuby standard library, C extension, or core class or method is missing or behaves differently | picoruby-polyfill, following its CLAUDE.md |
 | The VM semantics, the compiler, or a built-in gem's C code differs | An issue in this repository. The test is skipped with the reason and the issue number in `unsupported.txt` |
 
 ## Tracing a difference
@@ -31,7 +32,6 @@ Change only this repository. Do not change PicoRuby itself, mruby, or installed 
 ## Tests
 
 - Every fix comes with a test in the shape described under "Tests" in DEVELOPMENT.md.
-- As more compat code loads at boot, tests with little heap headroom start to fail. Run the whole suite after adding compat code.
 
 ## Before a commit
 

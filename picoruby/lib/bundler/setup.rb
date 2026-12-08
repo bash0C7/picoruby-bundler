@@ -41,6 +41,6 @@ module Bundler
   end
 
   def self.__picoruby_replaced?(file)
-    $LOADED_FEATURES.include?(file) || !extern(file).nil? || File.file?(File.join(PicorubyBundler::LIB, "#{file}.rb"))
+    $LOADED_FEATURES.include?(file) || !extern(file).nil? || PicorubyBundler::LIBS.any? { |lib| File.file?(File.join(lib, "#{file}.rb")) }
   end
 end

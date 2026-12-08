@@ -1,4 +1,4 @@
-inject_into_file "Gemfile", "\nplugin \"bundler-picoruby\", git: \"https://github.com/bash0C7/picoruby-bundler\"\n", after: /^source .*\n/
+inject_into_file "Gemfile", "\nplugin \"bundler-picoruby\", git: \"https://github.com/bash0C7/picoruby-bundler\"\ngem \"picoruby-polyfill\", git: \"https://github.com/bash0C7/picoruby-polyfill\"\n", after: /^source .*\n/
 
 inject_into_file "config/application.rb", "    config.action_view.erb_implementation = :erubi\n", after: /^\s*config\.load_defaults .*\n/
 

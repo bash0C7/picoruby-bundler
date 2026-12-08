@@ -3,10 +3,9 @@ require "rbconfig"
 
 DIR = File.expand_path(__dir__)
 ROOT = File.expand_path("../..", DIR)
-STDLIB = File.join(ROOT, "picoruby/lib")
 PICORUBY = ENV.fetch("PICORUBY", "picoruby")
 TIMEOUT = (ENV["RUN_TIMEOUT"] || "120").to_i
-NAMES = %w[bundler_require require_relative ruby2_keywords const_source_location conversion yaml rubygems encoding concurrent_engine nokogiri process_system thread monitor stringio strscan pathname rbconfig digest openssl etc date bigdecimal bigdecimal_math zlib time time_kernel exceptions private_initialize]
+NAMES = %w[bundler_require rubygems rbconfig]
 
 SETUP_DIR = File.join(ROOT, "tmp/stdlib_test")
 
@@ -17,7 +16,7 @@ ENV["BUNDLE_GEMFILE"] = File.join(DIR, "bundler_require_fixtures/Gemfile")
 definition = Bundler.definition
 specs = definition.specs
 ENV.delete("BUNDLE_GEMFILE")
-Bundler::Picoruby.write(SETUP_DIR, gem_dirs: Bundler::Picoruby.gem_dirs(specs), requires: Bundler::Picoruby.requires(definition.dependencies, specs))
+Bundler::Picoruby.write(SETUP_DIR, definition.dependencies, specs)
 
 def run_interpreter(env, *argv)
   out = err = nil
@@ -73,7 +72,7 @@ names.each do |name|
   puts "=" * 72
 
   c_out, c_err, c_status = run_interpreter({}, RbConfig.ruby, test)
-  p_out, p_err, p_status = run_interpreter({"PICO_STDLIB" => STDLIB, "PICO_LOAD_PATH" => $LOAD_PATH.join(":"), "PICO_SETUP" => File.join(SETUP_DIR, "setup.rb")}, PICORUBY, test)
+  p_out, p_err, p_status = run_interpreter({"PICO_LOAD_PATH" => $LOAD_PATH.join(":"), "PICO_SETUP" => File.join(SETUP_DIR, "setup.rb")}, PICORUBY, test)
 
   puts "-- CRuby stdout"
   puts c_out

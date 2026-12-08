@@ -8,16 +8,16 @@ module Bundler
   module Picoruby
     LIB = File.expand_path("../../picoruby/lib", __dir__)
     STDLIB_KEYS = %w[sitelibdir sitearchdir sitedir vendorlibdir vendorarchdir vendordir rubylibdir rubyarchdir].freeze
-    FEATURES = %w[picoruby_compat rubygems thread process_system].freeze
+    FEATURES = %w[rubygems].freeze
     DEFAULT_HEAP_SIZE = "131072".freeze
     USAGE = <<~TEXT.freeze
       usage: bundle picoruby exec <script|command> [args]
-             bundle picoruby shims
+             bundle picoruby polyfills
              bundle picoruby doctor
     TEXT
 
     class Manifest < Prism::Visitor
-      attr_reader :constants, :load_path
+      attr_reader :constants, :load_path, :prepended
 
       def self.read(path)
         manifest = new
@@ -28,6 +28,7 @@ module Bundler
       def initialize
         @constants = {}
         @load_path = []
+        @prepended = []
       end
 
       def visit_constant_write_node(node)
@@ -40,7 +41,9 @@ module Bundler
           paths = node.arguments.arguments.map { |arg| arg.is_a?(Prism::StringNode) ? arg.unescaped : @constants.fetch(arg.name) }
           case node.name
           when :<< then @load_path.concat(paths)
-          when :unshift then @load_path.unshift(*paths)
+          when :unshift
+            @load_path.unshift(*paths)
+            @prepended.unshift(*paths)
           end
         end
         super
@@ -60,7 +63,7 @@ module Bundler
       status =
         case subcommand
         when "exec" then exec_script(rest)
-        when "shims" then shims
+        when "polyfills" then polyfills
         when "doctor" then doctor
         when "--help" then puts(USAGE) || 0
         else
@@ -110,16 +113,18 @@ module Bundler
       %W[#{base}.so #{base}.bundle]
     end
 
-    def self.shims
+    def self.polyfills
       manifest = Manifest.read(File.join(dir, "setup.rb"))
-      lib = manifest.constants.fetch(:LIB)
-      others = manifest.load_path - [lib]
+      others = manifest.load_path - manifest.prepended
       owners = self.owners
-      Dir.glob("**/*.rb", base: lib).sort.each do |relative|
-        puts relative
-        hidden = others.product(hidden_names(relative)).map { |path, name| [path, File.join(path, name)] }.select { |_, file| File.file?(file) }
-        puts "  hides nothing" if hidden.empty?
-        hidden.each { |path, file| puts "  hides #{owners.fetch(path, path)}  #{file}" }
+      manifest.prepended.each do |lib|
+        puts "#{lib}:"
+        Dir.glob("**/*.rb", base: lib).sort.each do |relative|
+          puts "  #{relative}"
+          hidden = others.product(hidden_names(relative)).map { |path, name| [path, File.join(path, name)] }.select { |_, file| File.file?(file) }
+          puts "    hides nothing" if hidden.empty?
+          hidden.each { |path, file| puts "    hides #{owners.fetch(path, path)}  #{file}" }
+        end
       end
       0
     end
@@ -155,10 +160,10 @@ module Bundler
       checks.all?(&:first) ? 0 : 1
     end
 
-    def self.write(dir, gem_dirs:, requires:)
+    def self.write(dir, dependencies, specs)
       FileUtils.mkdir_p(dir)
       File.write(File.join(dir, "rbconfig.json"), rbconfig_json)
-      File.write(File.join(dir, "setup.rb"), setup_source(dir, gem_dirs, requires))
+      File.write(File.join(dir, "setup.rb"), setup_source(dir, dependencies, specs))
     end
 
     def self.rbconfig_json
@@ -184,19 +189,31 @@ module Bundler
       end
     end
 
-    def self.setup_source(dir, gem_dirs, requires)
-      load_path = gem_dirs.select { |path| File.directory?(path) }.uniq + STDLIB_KEYS.map { |key| RbConfig::CONFIG.fetch(key) }
+    def self.picoruby_dirs(specs)
+      specs.filter_map do |spec|
+        path = spec.metadata["picoruby_load_path"]
+        File.join(spec.full_gem_path, path) if path
+      end
+    end
+
+    def self.picoruby_requires(specs)
+      specs.filter_map { |spec| spec.metadata["picoruby_require"] }
+    end
+
+    def self.setup_source(dir, dependencies, specs)
+      libs = [LIB] + picoruby_dirs(specs)
+      load_path = gem_dirs(specs).select { |path| File.directory?(path) }.uniq + STDLIB_KEYS.map { |key| RbConfig::CONFIG.fetch(key) }
       <<~RUBY
         module PicorubyBundler
           DIR = #{dir.inspect}
-          LIB = #{LIB.inspect}
+          LIBS = #{libs.inspect}
           REQUIRES = [
-        #{requires.map { |entry| "    #{entry.inspect}," }.join("\n")}
+        #{requires(dependencies, specs).map { |entry| "    #{entry.inspect}," }.join("\n")}
           ]
         end
-        $LOAD_PATH.unshift(PicorubyBundler::LIB)
+        $LOAD_PATH.unshift(#{libs.map(&:inspect).join(", ")})
         #{load_path.map { |path| "$LOAD_PATH << #{path.inspect}" }.join("\n")}
-        #{FEATURES.map { |feature| "require #{feature.inspect}" }.join("\n")}
+        #{(picoruby_requires(specs) + FEATURES).map { |feature| "require #{feature.inspect}" }.join("\n")}
         ENV["RACKUP_HANDLER"] ||= "picoruby"
       RUBY
     end

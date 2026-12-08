@@ -1,6 +1,6 @@
 ---
 name: file-gap-issue
-description: Use in picoruby-bundler to turn a difference between PicoRuby and CRuby that cannot be closed inside picoruby-bundler (VM semantics, the compiler, C code in mruby or a built-in gem, or one that needs a new component) into an issue. Requests such as "make it an issue", "leave it as waiting on upstream", "skip and record it", or in Japanese 「issueにして」「本体待ちとして残す」「skipして記録」. The shape of the issue body, what to verify before writing, and how to link it from unsupported.txt.
+description: Use in picoruby-bundler to turn a difference between PicoRuby and CRuby that cannot be closed inside picoruby-bundler or picoruby-polyfill (VM semantics, the compiler, C code in mruby or a built-in gem, or one that needs a new component) into an issue. Requests such as "make it an issue", "leave it as waiting on upstream", "skip and record it", or in Japanese 「issueにして」「本体待ちとして残す」「skipして記録」. The shape of the issue body, what to verify before writing, and how to link it from unsupported.txt.
 ---
 
 # Turn a difference that cannot be closed into an issue

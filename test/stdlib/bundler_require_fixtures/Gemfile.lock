@@ -1,3 +1,10 @@
+GIT
+  remote: https://github.com/bash0C7/picoruby-polyfill
+  revision: c1cbd972a4696ee7f1d91a770db59f68480c6ffc
+  branch: main
+  specs:
+    picoruby-polyfill (0.1.0)
+
 PATH
   remote: brq-nofile
   specs:
@@ -55,6 +62,7 @@ DEPENDENCIES
   brqplain!
   brqraising!
   brqskip!
+  picoruby-polyfill!
 
 CHECKSUMS
   brq-nofile (0.0.1)
@@ -66,6 +74,7 @@ CHECKSUMS
   brqraising (0.0.1)
   brqskip (0.0.1)
   bundler (4.0.12) sha256=7f8b757d28dfb636e7b24fba2344ac6dd13b5b24f4b46d62573d483f211825ac
+  picoruby-polyfill (0.1.0)
 
 BUNDLED WITH
   4.0.12

@@ -9,21 +9,25 @@ This repository is the Bundler plugin gem `bundler-picoruby`. The gem ships `plu
 | Part | Runs on | In the gem | Role |
 | --- | --- | --- | --- |
 | `plugins.rb`, `lib/bundler/picoruby.rb` | CRuby | Yes | Writes `.bundle/picoruby/setup.rb` and `rbconfig.json` on every `bundle install`. Provides the `bundle picoruby` subcommands |
-| `picoruby/lib` | PicoRuby | Yes | Replacements for CRuby's standard library and C extensions (file names match CRuby's feature names), methods for compatibility with CRuby (`picoruby_compat`), `bundler/setup` and `rackup/handler/picoruby` |
+| `picoruby/lib` | PicoRuby | Yes | `bundler/setup`, `rubygems` and `rbconfig` for PicoRuby, and the Rack handler `rackup/handler/picoruby`. File names match CRuby's feature names |
 | `examples/build_config/host-bundler.rb` | PicoRuby build | No | An example build config. Loads PicoRuby's `build_config/host-full.rb` and removes `picoruby-logger` and `picoruby-net-http` |
 | `examples/rails` | CRuby | No | An example Rails app template |
 | `test` | CRuby and PicoRuby | No | Runs the same code on CRuby and PicoRuby and compares the results |
 | `tools` | CRuby | No | Development scripts |
 
-`setup.rb` puts `picoruby/lib` in the plugin's installed directory and the gem directories on `$LOAD_PATH`, and requires `picoruby_compat` and the others. PicoRuby reads it with `picoruby -r .bundle/picoruby/setup.rb <script>`.
+`setup.rb` defines `PicorubyBundler::DIR`, `PicorubyBundler::LIBS` and `PicorubyBundler::REQUIRES`. `LIBS` holds `picoruby/lib` in the plugin's installed directory, and, for each gem whose gemspec sets `picoruby_load_path` in `metadata`, that directory of the gem. `setup.rb` puts `LIBS` in front of `$LOAD_PATH` and the gem directories and CRuby's standard library directories after them, then requires the `picoruby_require` feature in each gem's `metadata` and `rubygems`. PicoRuby reads it with `picoruby -r .bundle/picoruby/setup.rb <script>`.
+
+picoruby-polyfill (https://github.com/bash0C7/picoruby-polyfill) is the gem that sets `picoruby_load_path` and `picoruby_require`. It holds the replacements for the rest of CRuby's standard library and C extensions, and the methods for compatibility with CRuby's core.
+
+`rbconfig` and `rubygems` in `picoruby/lib` read `rbconfig.json`, which holds CRuby's `RbConfig` and the RubyGems paths at `bundle install`.
 
 `examples/rails/template.rb` is a Rails app template. It writes three places in the generated app:
 
-- `Gemfile`: the plugin line
+- `Gemfile`: the plugin line and the picoruby-polyfill line
 - `config/application.rb`: `config.action_view.erb_implementation = :erubi`
 - `bin/rails`: lines that, when CRuby gets `server` or `s` as the first argument, re-exec `bin/rails` on PicoRuby with the same arguments, passing `setup.rb` with `-r`
 
-`bundle picoruby shims` lists, for each file in `picoruby/lib`, the gem or standard library files it hides on `$LOAD_PATH`.
+`bundle picoruby polyfills` lists, for each directory in `LIBS`, its files and the gem or standard library files each one hides on `$LOAD_PATH`.
 
 ## Tests
 
@@ -38,11 +42,17 @@ PICORUBY=<binary> rake test
 | `rake test:stdlib` | Runs each test in `test/stdlib` on CRuby and PicoRuby, and checks that both exit 0, print no `NG` line and the same standard output, and that every name in `<name>_methods.txt` is checked |
 | `rake test:frameworks` | Runs the minitest, test-unit and rspec samples in `test/frameworks` on CRuby and PicoRuby, and checks that the result of each test, the summary line and the exit status match |
 
-Each test in `test/stdlib` is stopped after `RUN_TIMEOUT` seconds (default 120). To run some of them, list their names. Before running `test/frameworks/run.rb` directly, run `BUNDLE_GEMFILE=test/frameworks/Gemfile bundle install`.
+Each task runs `bundle install` on its `Gemfile` first. Before running `test/stdlib/run.rb` or `test/frameworks/run.rb` directly, run `BUNDLE_GEMFILE=<Gemfile> bundle install` with `test/stdlib/bundler_require_fixtures/Gemfile` or `test/frameworks/Gemfile`. Each test in `test/stdlib` is stopped after `RUN_TIMEOUT` seconds (default 120). To run some of them, list their names.
 
 ```
 ruby test/stdlib/run.rb <name> [<name>...]
 ruby test/frameworks/run.rb <framework> [<framework>...]
+```
+
+The `Gemfile`s under `test` take picoruby-polyfill from its GitHub repository. To test with a local checkout of picoruby-polyfill, run the following for each of `test/stdlib/bundler_require_fixtures/Gemfile`, `test/frameworks/Gemfile` and `test/sinatra/Gemfile`.
+
+```
+BUNDLE_GEMFILE=<Gemfile> bundle config set --local local.picoruby-polyfill <checkout>
 ```
 
 ### Tests in `test/stdlib`
@@ -84,4 +94,3 @@ ruby test/sinatra/sinatra_probe.rb 9394
 | Script | What it does |
 | --- | --- |
 | `tools/check_no_comments.rb <file>...` | Prints the comment lines in the given Ruby files and exits 1 if there are any |
-| `tools/gen_sha512_constants.rb` | Generates `picoruby/lib/digest/sha512_constants.rb` |

@@ -2,6 +2,8 @@ source "https://rubygems.org"
 
 plugin "bundler-picoruby", path: "../.."
 
+gem "picoruby-polyfill", git: "https://github.com/bash0C7/picoruby-polyfill", branch: "main"
+
 gem "minitest"
 gem "test-unit"
 gem "rspec"
