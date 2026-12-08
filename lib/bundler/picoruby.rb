@@ -139,6 +139,9 @@ module Bundler
         checks << [status.success? && out.start_with?("picoruby"), "picoruby binary: #{binary} RUBY_DESCRIPTION=#{out.strip.inspect}"]
       end
 
+      polyfills = Bundler.definition.specs.select { |spec| spec.metadata["picoruby_load_path"] }.map(&:full_name)
+      checks << [!polyfills.empty?, "gems with picoruby_load_path: #{polyfills.empty? ? "none (add picoruby-polyfill to the Gemfile)" : polyfills.join(", ")}"]
+
       setup = File.join(dir, "setup.rb")
       lock = Bundler.default_lockfile.to_s
       generated = [setup, File.join(dir, "rbconfig.json")]

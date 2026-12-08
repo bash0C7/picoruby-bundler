@@ -6,7 +6,7 @@ Usage is in README.md; the layout and the shape of tests are in DEVELOPMENT.md. 
 
 Use PicoRuby in place of CRuby to run pure Ruby gems without changing them. The bar is the same behavior as CRuby: return values, output, exception classes and messages, and exit status.
 
-Do not make fixes tailored to a particular gem or framework. Treat a difference found through one gem as one instance of its kind, and fix the whole kind. For example, when rspec failed by referencing `SecurityError`, do not add `SecurityError` alone; compare every core exception class of CRuby with PicoRuby and add the missing ones.
+Do not make fixes tailored to a particular gem or framework. Treat a difference found through one gem as one instance of its kind, and fix the whole kind. For example, when `Bundler.require` behaved differently for a gem without a file of its name, do not handle that gem alone; follow every branch of CRuby's `Bundler::Runtime#require` and match each one.
 
 ## Where changes go
 
