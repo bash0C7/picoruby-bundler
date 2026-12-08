@@ -22,9 +22,9 @@ module Bundler
 
   def self.require(*groups)
     wanted = groups.empty? ? ["default"] : groups.map(&:to_s)
-    PicorubyBundler::REQUIRES.each do |_name, entry_groups, file, retry_with_slash, native|
+    PicorubyBundler::REQUIRES.each do |_name, entry_groups, file, retry_with_slash, extensions|
       next if (entry_groups & wanted).empty?
-      next if native && !__picoruby_replaced?(file)
+      next unless __picoruby_loadable?(file, extensions)
       required = file
       begin
         ::Kernel.require required
@@ -40,7 +40,11 @@ module Bundler
     end
   end
 
-  def self.__picoruby_replaced?(file)
-    $LOADED_FEATURES.include?(file) || !extern(file).nil? || PicorubyBundler::LIBS.any? { |lib| File.file?(File.join(lib, "#{file}.rb")) }
+  def self.__picoruby_loadable?(file, extensions)
+    extensions.nil? || __picoruby_replaced?(file) || (!extensions.empty? && extensions.all? { |feature| __picoruby_replaced?(feature) })
+  end
+
+  def self.__picoruby_replaced?(feature)
+    $LOADED_FEATURES.include?(feature) || !extern(feature).nil? || PicorubyBundler::LIBS.any? { |lib| File.file?(File.join(lib, "#{feature}.rb")) || File.file?(File.join(lib, "#{feature}.so.rb")) }
   end
 end

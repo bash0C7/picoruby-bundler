@@ -184,12 +184,18 @@ module Bundler
     end
 
     def self.requires(dependencies, specs)
-      native = specs.to_h { |spec| [spec.name, !spec.extensions.empty?] }
+      extensions = specs.to_h { |spec| [spec.name, spec.extensions.empty? ? nil : extension_features(spec)] }
       dependencies.select(&:should_include?).flat_map do |dep|
         Array(dep.autorequire || dep.name).map do |file|
-          [dep.name, dep.groups.map(&:to_s), (file == true ? dep.name : file), dep.autorequire.nil?, native.fetch(dep.name, false)]
+          [dep.name, dep.groups.map(&:to_s), (file == true ? dep.name : file), dep.autorequire.nil?, extensions[dep.name]]
         end
       end
+    end
+
+    def self.extension_features(spec)
+      ext = ".#{RbConfig::CONFIG.fetch("DLEXT")}"
+      built = Dir.glob("**/*#{ext}", base: spec.extension_dir).reject { |path| path.include?(".dSYM/") }
+      (built + spec.files.select { |path| path.end_with?(ext) }).map { |path| path.delete_suffix(ext) }.uniq.sort
     end
 
     def self.picoruby_dirs(specs)

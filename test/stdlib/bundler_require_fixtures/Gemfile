@@ -19,3 +19,8 @@ end
 group :raising do
   gem "brqraising", path: "brqraising"
 end
+
+group :native do
+  gem "bigdecimal"
+  gem "date"
+end
