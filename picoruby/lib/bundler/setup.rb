@@ -1,4 +1,25 @@
 module Bundler
+  class BundlerError < StandardError
+    def self.status_code(code)
+      define_method(:status_code) { code }
+    end
+  end
+
+  class GemRequireError < BundlerError
+    attr_reader :orig_exception
+
+    def initialize(orig_exception, msg)
+      full_message = msg + "\nGem Load Error is: #{orig_exception.message}\n" \
+                     "Backtrace for gem load error is:\n" \
+                     "#{orig_exception.backtrace.join("\n")}\n" \
+                     "Bundler Error Backtrace:\n"
+      super(full_message)
+      @orig_exception = orig_exception
+    end
+
+    status_code(24)
+  end
+
   def self.require(*groups)
     wanted = groups.empty? ? ["default"] : groups.map(&:to_s)
     PicorubyBundler::REQUIRES.each do |_name, entry_groups, file, retry_with_slash, native|
@@ -8,9 +29,13 @@ module Bundler
       begin
         ::Kernel.require required
       rescue LoadError => e
-        raise unless retry_with_slash && e.path == required && required.include?("-")
-        required = required.tr("-", "/")
-        retry
+        raise GemRequireError.new(e, "There was an error while trying to load the gem '#{file}'.") unless retry_with_slash && e.path == required
+        if required.include?("-")
+          required = required.tr("-", "/")
+          retry
+        end
+      rescue StandardError => e
+        raise GemRequireError.new(e, "There was an error while trying to load the gem '#{file}'.")
       end
     end
   end

@@ -1,0 +1,71 @@
+PATH
+  remote: brq-nofile
+  specs:
+    brq-nofile (0.0.1)
+
+PATH
+  remote: brq-slash
+  specs:
+    brq-slash (0.0.1)
+
+PATH
+  remote: brqbroken
+  specs:
+    brqbroken (0.0.1)
+
+PATH
+  remote: brqexplicit
+  specs:
+    brqexplicit (0.0.1)
+
+PATH
+  remote: brqnone
+  specs:
+    brqnone (0.0.1)
+
+PATH
+  remote: brqplain
+  specs:
+    brqplain (0.0.1)
+
+PATH
+  remote: brqraising
+  specs:
+    brqraising (0.0.1)
+
+PATH
+  remote: brqskip
+  specs:
+    brqskip (0.0.1)
+
+GEM
+  remote: https://rubygems.org/
+  specs:
+
+PLATFORMS
+  arm64-darwin-25
+  ruby
+
+DEPENDENCIES
+  brq-nofile!
+  brq-slash!
+  brqbroken!
+  brqexplicit!
+  brqnone!
+  brqplain!
+  brqraising!
+  brqskip!
+
+CHECKSUMS
+  brq-nofile (0.0.1)
+  brq-slash (0.0.1)
+  brqbroken (0.0.1)
+  brqexplicit (0.0.1)
+  brqnone (0.0.1)
+  brqplain (0.0.1)
+  brqraising (0.0.1)
+  brqskip (0.0.1)
+  bundler (4.0.12) sha256=7f8b757d28dfb636e7b24fba2344ac6dd13b5b24f4b46d62573d483f211825ac
+
+BUNDLED WITH
+  4.0.12
