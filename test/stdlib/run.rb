@@ -5,6 +5,7 @@ DIR = File.expand_path(__dir__)
 ROOT = File.expand_path("../..", DIR)
 PICORUBY = ENV.fetch("PICORUBY", "picoruby")
 TIMEOUT = (ENV["RUN_TIMEOUT"] || "120").to_i
+NOFILE = [256, Process.getrlimit(:NOFILE)[1]]
 NAMES = %w[bundler_require rubygems rbconfig]
 
 SETUP_DIR = File.join(ROOT, "tmp/stdlib_test")
@@ -21,7 +22,7 @@ Bundler::Picoruby.write(SETUP_DIR, definition.dependencies, specs)
 def run_interpreter(env, *argv)
   out = err = nil
   status = nil
-  Open3.popen3(env, *argv, pgroup: true) do |stdin, stdout, stderr, wait|
+  Open3.popen3(env, *argv, pgroup: true, rlimit_nofile: NOFILE) do |stdin, stdout, stderr, wait|
     stdin.close
     reader_out = Thread.new { stdout.read }
     reader_err = Thread.new { stderr.read }

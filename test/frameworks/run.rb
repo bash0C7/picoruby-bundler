@@ -2,6 +2,7 @@ require "open3"
 
 DIR = __dir__
 ENV_BASE = { "BUNDLE_GEMFILE" => File.join(DIR, "Gemfile") }
+NOFILE = [256, Process.getrlimit(:NOFILE)[1]]
 
 FRAMEWORKS = {
   "minitest" => {
@@ -31,11 +32,11 @@ end
 
 def run_cruby(command)
   argv = command.first.end_with?(".rb") ? ["bundle", "exec", "ruby", *command] : ["bundle", "exec", *command]
-  Open3.capture2e(ENV_BASE, *argv, chdir: DIR)
+  Open3.capture2e(ENV_BASE, *argv, chdir: DIR, rlimit_nofile: NOFILE)
 end
 
 def run_picoruby(command)
-  Open3.capture2e(ENV_BASE, "bundle", "picoruby", "exec", *command, chdir: DIR)
+  Open3.capture2e(ENV_BASE, "bundle", "picoruby", "exec", *command, chdir: DIR, rlimit_nofile: NOFILE)
 end
 
 def outcome(framework, out, status)
