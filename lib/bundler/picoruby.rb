@@ -189,7 +189,35 @@ module Bundler
       command = File.join(BIN, "ruby.rb")
       <<~SH
         #!/bin/sh
-        exec "${PICORUBY:-picoruby}" -r #{Shellwords.escape(setup)} #{Shellwords.escape(command)} "$@"
+        PICORUBY_RUBY_INCLUDES=
+        PICORUBY_RUBY_FEATURES=
+        PICORUBY_RUBY_VERBOSE=
+        n=$#
+        while [ "$n" -gt 0 ]; do
+          case $1 in
+            --) shift; n=$((n - 1)); break ;;
+            -I) PICORUBY_RUBY_INCLUDES="$PICORUBY_RUBY_INCLUDES:$2"; shift 2; n=$((n - 2)) ;;
+            -I*) PICORUBY_RUBY_INCLUDES="$PICORUBY_RUBY_INCLUDES:${1#-I}"; shift; n=$((n - 1)) ;;
+            -r) PICORUBY_RUBY_FEATURES="$PICORUBY_RUBY_FEATURES:$2"; shift 2; n=$((n - 2)) ;;
+            -r*) PICORUBY_RUBY_FEATURES="$PICORUBY_RUBY_FEATURES:${1#-r}"; shift; n=$((n - 1)) ;;
+            -e) set -- "$@" -e "$2"; shift 2; n=$((n - 2)) ;;
+            -e*) set -- "$@" -e "${1#-e}"; shift; n=$((n - 1)) ;;
+            -w|-W|-W2) PICORUBY_RUBY_VERBOSE=true; shift; n=$((n - 1)) ;;
+            -W1) PICORUBY_RUBY_VERBOSE=false; shift; n=$((n - 1)) ;;
+            -W0) PICORUBY_RUBY_VERBOSE=nil; shift; n=$((n - 1)) ;;
+            -) break ;;
+            -*) echo "ruby: invalid option $1  (-h will show valid options) (RuntimeError)" >&2; exit 1 ;;
+            *) break ;;
+          esac
+        done
+        set -- "$@" --
+        while [ "$n" -gt 0 ]; do
+          set -- "$@" "$1"
+          shift
+          n=$((n - 1))
+        done
+        export PICORUBY_RUBY_INCLUDES PICORUBY_RUBY_FEATURES PICORUBY_RUBY_VERBOSE
+        exec "${PICORUBY:-picoruby}" -r #{Shellwords.escape(setup)} -r #{Shellwords.escape(command)} "$@"
       SH
     end
 

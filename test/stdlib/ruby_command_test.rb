@@ -26,7 +26,14 @@ end
 check("RbConfig.ruby runs the relative script in the current directory, not in -I", "cwd") do
   Dir.chdir(FIXTURES) { child("-I", "lib", "shadow.rb") }
 end
+check("RbConfig.ruby runs the script as the main program", '[1, 2, "frames.rb", "frames.rb"]') do
+  Dir.chdir(FIXTURES) { child("frames.rb") }
+end
 check("RbConfig.ruby with -e sets $0", '"-e"') { child("-e", "print $0.inspect") }
 check("RbConfig.ruby with -e and arguments", '["a"]') { child("-e", "print ARGV.inspect", "a") }
+check("RbConfig.ruby with -e and arguments after --", '["-x"]') { child("-e", "print ARGV.inspect", "--", "-x") }
+check("RbConfig.ruby passes no option through the environment", "[]") do
+  child("-I", FIXTURE_LIB, "-rruby_command_fixture_lib", "-w", "-e", "print ENV.keys.grep(/\\APICORUBY_RUBY_/).inspect")
+end
 
 check_finish
