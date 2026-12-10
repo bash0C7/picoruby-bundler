@@ -45,7 +45,7 @@ gem "picoruby-polyfill", git: "https://github.com/bash0C7/picoruby-polyfill"
 bundle picoruby exec <command> [args]
 ```
 
-`<command>` can be a file path, a gem's command name, or a command name on `PATH`.
+`<command>` can be a file path, a gem's command name, or a command name on `PATH`. A Ruby script runs on PicoRuby. Any other command runs as it is, and `ruby` in it starts PicoRuby, as `bundle picoruby exec ruby test.rb` does.
 
 If something does not run, `bundle picoruby doctor` tells you whether everything needed to run on PicoRuby is in place.
 

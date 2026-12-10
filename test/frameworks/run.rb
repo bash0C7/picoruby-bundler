@@ -30,13 +30,21 @@ def unsupported
   File.readlines(path, chomp: true).reject(&:empty?).to_h { |line| line.split(": ", 2) }
 end
 
+EXEC_CHECKS = {
+  "ruby" => ["ruby", "-e", "print RUBY_ENGINE"],
+  "sh running ruby" => ["sh", "-c", "ruby -e 'print RUBY_ENGINE'"]
+}
+
+def exec_argv(command)
+  command.first.end_with?(".rb") ? ["ruby", *command] : command
+end
+
 def run_cruby(command)
-  argv = command.first.end_with?(".rb") ? ["bundle", "exec", "ruby", *command] : ["bundle", "exec", *command]
-  Open3.capture2e(ENV_BASE, *argv, chdir: DIR, rlimit_nofile: NOFILE)
+  Open3.capture2e(ENV_BASE, "bundle", "exec", *exec_argv(command), chdir: DIR, rlimit_nofile: NOFILE)
 end
 
 def run_picoruby(command)
-  Open3.capture2e(ENV_BASE, "bundle", "picoruby", "exec", *command, chdir: DIR, rlimit_nofile: NOFILE)
+  Open3.capture2e(ENV_BASE, "bundle", "picoruby", "exec", *exec_argv(command), chdir: DIR, rlimit_nofile: NOFILE)
 end
 
 def outcome(framework, out, status)
@@ -69,6 +77,17 @@ names.each do |name|
     puts "FAIL #{name}"
     problems.each { |problem| puts "  #{problem}" }
     puts "-- PicoRuby output", pico_out
+  end
+end
+
+pico_engine = Open3.capture2e(ENV.fetch("PICORUBY", "picoruby"), "-e", "print RUBY_ENGINE").first
+EXEC_CHECKS.each do |name, command|
+  out, status = run_picoruby(command)
+  if status.success? && out == pico_engine
+    puts "PASS exec #{name}: #{out}"
+  else
+    failed << "exec #{name}"
+    puts "FAIL exec #{name}: expected #{pico_engine.inspect}, got #{out.inspect} (exit #{status.exitstatus})"
   end
 end
 

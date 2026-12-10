@@ -79,15 +79,24 @@ module Bundler
       cmd, *rest = args
       return fail_with("bundler: exec needs a command to run", 128) if cmd.nil?
       SharedHelpers.set_bundle_environment
-      script = resolve(cmd)
-      return fail_with("bundler: command not found: #{cmd}", 127) if script.nil?
       binary = self.binary
       return fail_with("picoruby: binary not found (set PICORUBY or put picoruby on PATH)", 127) if binary.nil?
       setup = File.join(dir, "setup.rb")
       return fail_with("picoruby: #{setup} not found (run bundle install)", 127) unless File.file?(setup)
       ENV["PICORUBY_HEAP_SIZE"] ||= DEFAULT_HEAP_SIZE
       ENV["PICORUBY"] = File.expand_path(binary)
+      ENV["PATH"] = [File.join(dir, "bin"), ENV["PATH"]].join(File::PATH_SEPARATOR)
+      script = resolve(cmd)
+      return fail_with("bundler: command not found: #{cmd}", 127) if script.nil?
+      return Kernel.exec(script, *rest) unless ruby_script?(script)
       Kernel.exec(binary, "-r", setup, script, *rest)
+    end
+
+    def self.ruby_script?(path)
+      head = File.binread(path, 256).to_s
+      first_line = head.lines.first.to_s
+      return first_line.include?("ruby") if first_line.start_with?("#!")
+      !head.include?("\0")
     end
 
     def self.resolve(cmd)
