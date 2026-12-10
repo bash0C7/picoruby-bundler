@@ -20,7 +20,9 @@ The build config needs the following.
 - Start from PicoRuby's `build_config/host-full.rb`. It has what picoruby-bundler uses, including the built-in gems `json`, `mbedtls` and `socket`.
 - Leave out each built-in gem that has the same name as a CRuby library your app needs. On PicoRuby, `require "<name>"` loads a built-in gem of that name before looking at your gems. A built-in gem `picoruby-<name>` or `mruby-<name>` is required as `<name>`, unless its `mrbgem.rake` sets another `require_name`. Leaving out a gem also leaves out the gems only it depends on.
 
-[examples/build_config/host-bundler.rb](examples/build_config/host-bundler.rb) is a build config that loads `host-full.rb` and leaves out `picoruby-logger` and `picoruby-net-http` (and with it `picoruby-uri`), so that `require "logger"` and `require "uri"` load CRuby's `logger` and `uri` gems, as Rails needs.
+- Define `MRB_USE_REFINEMENTS` and `MRB_USE_ALL_SYMBOLS`, so that `Module#refine`, `using` and `Symbol.all_symbols` exist as in CRuby.
+
+[examples/build_config/host-bundler.rb](examples/build_config/host-bundler.rb) is a build config that loads `host-full.rb`, defines those two macros, and leaves out `picoruby-logger`, `picoruby-net-http` (and with it `picoruby-uri`) and `picoruby-drb`, so that `require "logger"`, `require "uri"` and `require "drb"` load CRuby's `logger`, `uri` and `drb` gems.
 
 If OpenSSL is not on the compiler's default search path, add `CFLAGS=-I<openssl>/include LDFLAGS=-L<openssl>/lib`.
 
