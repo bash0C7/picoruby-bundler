@@ -1,14 +1,15 @@
 require_relative "check"
 require "rubygems"
+require "rbconfig"
 
 puts "Gem::VERSION #{Gem::VERSION}"
 puts "Gem.path #{Gem.path.inspect}"
 puts "Gem.default_dir #{Gem.default_dir}"
-puts "Gem.ruby #{Gem.ruby}"
 check("Gem::VERSION shape", true) { Gem::VERSION.match?(/\A\d+\.\d+\.\d+\z/) }
 check("Gem.path entries", true) { Gem.path.all? { |d| d.is_a?(String) && d.start_with?("/") } }
 check("Gem.default_dir directory", true) { File.directory?(Gem.default_dir) }
 check("Gem.ruby is a file", true) { File.file?(Gem.ruby) }
+check("Gem.ruby is RbConfig.ruby", RbConfig.ruby) { Gem.ruby }
 check("Gem.win_platform?", false) { Gem.win_platform? }
 check("Gem.loaded_specs", Hash) { Gem.loaded_specs.class }
 

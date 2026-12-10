@@ -16,6 +16,7 @@ Change only this repository and picoruby-polyfill (https://github.com/bash0C7/pi
 | --- | --- |
 | How `setup.rb` is written, or a `bundle picoruby` subcommand | `lib/bundler/picoruby.rb` |
 | Bundler, RubyGems, RbConfig or the Rack handler behaves differently on PicoRuby | `picoruby/lib/<feature>.rb`, named after CRuby's feature name |
+| A `ruby` command line that a program on PicoRuby starts runs differently | `picoruby/bin/ruby.rb` |
 | Any other CRuby standard library, C extension, or core class or method is missing or behaves differently | picoruby-polyfill, following its CLAUDE.md |
 | The VM semantics, the compiler, or a built-in gem's C code differs | An issue in picoruby-polyfill, filed with its file-gap-issue skill. A test here that it stops is skipped with the reason and `bash0C7/picoruby-polyfill#<number>` in `unsupported.txt` |
 

@@ -11,12 +11,15 @@ check("RbConfig::CONFIG UNICODE_VERSION shape", true) { RbConfig::CONFIG["UNICOD
 check("RbConfig::TOPDIR directory", true) { File.directory?(RbConfig::TOPDIR) }
 check("RbConfig::DESTDIR", "") { RbConfig::DESTDIR }
 
+COMMAND_KEYS = %w[bindir ruby_install_name RUBY_INSTALL_NAME EXEEXT]
+
 def table_digest(table)
   sum = 0
-  table.keys.sort.each do |k|
+  keys = table.keys - COMMAND_KEYS
+  keys.sort.each do |k|
     "#{k}\0#{table[k]}\n".each_byte { |b| sum = (sum * 131 + b) % 1_000_000_007 }
   end
-  "#{table.size} #{sum}"
+  "#{keys.size} #{sum}"
 end
 
 puts "TOPDIR #{RbConfig::TOPDIR.inspect}"

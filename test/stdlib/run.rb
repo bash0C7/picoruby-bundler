@@ -6,7 +6,7 @@ ROOT = File.expand_path("../..", DIR)
 PICORUBY = ENV.fetch("PICORUBY", "picoruby")
 TIMEOUT = (ENV["RUN_TIMEOUT"] || "120").to_i
 NOFILE = [256, Process.getrlimit(:NOFILE)[1]]
-NAMES = %w[bundler_require rubygems rbconfig]
+NAMES = %w[bundler_require rubygems rbconfig ruby_command]
 
 SETUP_DIR = File.join(ROOT, "tmp/stdlib_test")
 

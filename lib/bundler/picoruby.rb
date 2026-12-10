@@ -3,10 +3,12 @@ require "json"
 require "open3"
 require "prism"
 require "rbconfig"
+require "shellwords"
 
 module Bundler
   module Picoruby
     LIB = File.expand_path("../../picoruby/lib", __dir__)
+    BIN = File.expand_path("../../picoruby/bin", __dir__)
     STDLIB_KEYS = %w[sitelibdir sitearchdir sitedir vendorlibdir vendorarchdir vendordir rubylibdir rubyarchdir].freeze
     FEATURES = %w[rubygems].freeze
     DEFAULT_HEAP_SIZE = "131072".freeze
@@ -84,6 +86,7 @@ module Bundler
       setup = File.join(dir, "setup.rb")
       return fail_with("picoruby: #{setup} not found (run bundle install)", 127) unless File.file?(setup)
       ENV["PICORUBY_HEAP_SIZE"] ||= DEFAULT_HEAP_SIZE
+      ENV["PICORUBY"] = File.expand_path(binary)
       Kernel.exec(binary, "-r", setup, script, *rest)
     end
 
@@ -144,7 +147,7 @@ module Bundler
 
       setup = File.join(dir, "setup.rb")
       lock = Bundler.default_lockfile.to_s
-      generated = [setup, File.join(dir, "rbconfig.json")]
+      generated = [setup, File.join(dir, "rbconfig.json"), File.join(dir, "bin", "ruby")]
       generated.each { |file| checks << [File.file?(file), "#{file}: #{File.file?(file) ? "exists" : "missing"}"] }
       if File.file?(lock) && generated.all? { |file| File.file?(file) }
         generated.each { |file| checks << [File.mtime(file) > File.mtime(lock), "#{file} (#{File.mtime(file)}) newer than #{lock} (#{File.mtime(lock)})"] }
@@ -164,17 +167,30 @@ module Bundler
     end
 
     def self.write(dir, dependencies, specs)
-      FileUtils.mkdir_p(dir)
-      File.write(File.join(dir, "rbconfig.json"), rbconfig_json)
+      FileUtils.mkdir_p(File.join(dir, "bin"))
+      File.write(File.join(dir, "rbconfig.json"), rbconfig_json(dir))
       File.write(File.join(dir, "setup.rb"), setup_source(dir, dependencies, specs))
+      ruby = File.join(dir, "bin", "ruby")
+      File.write(ruby, ruby_command_source(dir))
+      File.chmod(0o755, ruby)
     end
 
-    def self.rbconfig_json
+    def self.ruby_command_source(dir)
+      setup = File.join(dir, "setup.rb")
+      command = File.join(BIN, "ruby.rb")
+      <<~SH
+        #!/bin/sh
+        exec "${PICORUBY:-picoruby}" -r #{Shellwords.escape(setup)} #{Shellwords.escape(command)} "$@"
+      SH
+    end
+
+    def self.rbconfig_json(dir)
+      command = { "bindir" => File.join(dir, "bin"), "ruby_install_name" => "ruby", "RUBY_INSTALL_NAME" => "ruby", "EXEEXT" => "" }
       JSON.generate(
         "TOPDIR" => RbConfig::TOPDIR,
         "DESTDIR" => RbConfig::DESTDIR,
-        "CONFIG" => RbConfig::CONFIG,
-        "MAKEFILE_CONFIG" => RbConfig::MAKEFILE_CONFIG,
+        "CONFIG" => RbConfig::CONFIG.merge(command),
+        "MAKEFILE_CONFIG" => RbConfig::MAKEFILE_CONFIG.merge(command),
         "GEM" => { "VERSION" => Gem::VERSION, "path" => Gem.path, "default_dir" => Gem.default_dir }
       )
     end

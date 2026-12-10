@@ -8,8 +8,9 @@ This repository is the Bundler plugin gem `bundler-picoruby`. The gem ships `plu
 
 | Part | Runs on | In the gem | Role |
 | --- | --- | --- | --- |
-| `plugins.rb`, `lib/bundler/picoruby.rb` | CRuby | Yes | Writes `.bundle/picoruby/setup.rb` and `rbconfig.json` on every `bundle install`. Provides the `bundle picoruby` subcommands |
+| `plugins.rb`, `lib/bundler/picoruby.rb` | CRuby | Yes | Writes `.bundle/picoruby/setup.rb`, `rbconfig.json` and `bin/ruby` on every `bundle install`. Provides the `bundle picoruby` subcommands |
 | `picoruby/lib` | PicoRuby | Yes | `bundler/setup`, `rubygems` and `rbconfig` for PicoRuby, and the Rack handler `rackup/handler/picoruby`. File names match CRuby's feature names |
+| `picoruby/bin/ruby.rb` | PicoRuby | Yes | The `ruby` command for processes that a program on PicoRuby starts. Reads CRuby's `-w`, `-W`, `-W0`, `-W1`, `-W2`, `-I`, `-r`, `-e` and `--`, then loads the script by its absolute path, which is also `$0` |
 | `examples/build_config/host-bundler.rb` | PicoRuby build | No | An example build config. Loads PicoRuby's `build_config/host-full.rb` and removes `picoruby-logger` and `picoruby-net-http` |
 | `examples/rails` | CRuby | No | An example Rails app template |
 | `test` | CRuby and PicoRuby | No | Runs the same code on CRuby and PicoRuby and compares the results |
@@ -19,7 +20,7 @@ This repository is the Bundler plugin gem `bundler-picoruby`. The gem ships `plu
 
 picoruby-polyfill (https://github.com/bash0C7/picoruby-polyfill) is the gem that sets `picoruby_load_path` and `picoruby_require`. It holds the replacements for the rest of CRuby's standard library and C extensions, and the methods for compatibility with CRuby's core.
 
-`rbconfig` and `rubygems` in `picoruby/lib` read `rbconfig.json`, which holds CRuby's `RbConfig` and the RubyGems paths at `bundle install`.
+`rbconfig` and `rubygems` in `picoruby/lib` read `rbconfig.json`, which holds CRuby's `RbConfig` and the RubyGems paths at `bundle install`. In `rbconfig.json`, `bindir`, `ruby_install_name`, `RUBY_INSTALL_NAME` and `EXEEXT` name `.bundle/picoruby/bin/ruby`, so `RbConfig.ruby` and `Gem.ruby` on PicoRuby start PicoRuby. `bin/ruby` runs `picoruby -r .bundle/picoruby/setup.rb <plugin>/picoruby/bin/ruby.rb` with its arguments, using the binary in `PICORUBY`, or `picoruby` on `PATH` when `PICORUBY` is unset. `bundle picoruby exec` sets `PICORUBY` to the absolute path of the binary it runs.
 
 `examples/rails/template.rb` is a Rails app template. It writes three places in the generated app:
 
