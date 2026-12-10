@@ -1,6 +1,6 @@
 ---
 name: run-gem-on-picoruby
-description: Use in picoruby-bundler to run a gem, framework, test runner or app on PicoRuby and find every difference from CRuby. Requests such as "make X run on PicoRuby", "get rspec/minitest/test-unit through", "Sinatra/Rails fails on PicoRuby", or in Japanese 「XをPicoRubyで動かしたい」「rspecを通したい」「RailsがPicoRubyで落ちる」. The steps from peeling the gaps one by one and listing them all, to routing each to this repository, picoruby-polyfill or file-gap-issue and adding a test that compares the results.
+description: Use in picoruby-bundler to run a gem, framework, test runner or app on PicoRuby and find every difference from CRuby. Requests such as "make X run on PicoRuby", "get rspec/minitest/test-unit through", "Sinatra/Rails fails on PicoRuby", or in Japanese 「XをPicoRubyで動かしたい」「rspecを通したい」「RailsがPicoRubyで落ちる」. The steps from peeling the gaps one by one and listing them all, to routing each to this repository, picoruby-polyfill or a picoruby-polyfill issue and adding a test that compares the results.
 ---
 
 # Run a gem on PicoRuby and find its differences
@@ -46,7 +46,7 @@ Example (rspec):
 | --- | --- |
 | How `setup.rb` is written, or Bundler, RubyGems, RbConfig or the Rack handler on PicoRuby | This repository, following "Where changes go" in CLAUDE.md |
 | Any other CRuby standard library, C extension, or core class or method | The close-gap skill in picoruby-polyfill |
-| Needs a change to PicoRuby itself or mruby, or a new component | The file-gap-issue skill |
+| Needs a change to PicoRuby itself or mruby, or a new component | An issue in picoruby-polyfill, filed with its file-gap-issue skill |
 
 ## 4. Add a test that compares the results
 
