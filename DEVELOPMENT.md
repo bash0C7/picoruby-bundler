@@ -41,8 +41,9 @@ PICORUBY=<binary> rake test
 | --- | --- |
 | `rake test:stdlib` | Runs each test in `test/stdlib` on CRuby and PicoRuby, and checks that both exit 0, print no `NG` line and the same standard output, and that every name in `<name>_methods.txt` is checked |
 | `rake test:frameworks` | Runs the minitest, test-unit and rspec samples in `test/frameworks` on CRuby and PicoRuby, and checks that the result of each test, the summary line and the exit status match |
+| `rake test:sinatra` | Starts the Sinatra app in `test/sinatra` on CRuby and on PicoRuby, runs `sinatra_probe.rb` against each, and checks that the two outputs match after the normalization described under "Sinatra" |
 
-Each task runs `bundle install` on its `Gemfile` first. Before running `test/stdlib/run.rb` or `test/frameworks/run.rb` directly, run `BUNDLE_GEMFILE=<Gemfile> bundle install` with `test/stdlib/bundler_require_fixtures/Gemfile` or `test/frameworks/Gemfile`. Each test in `test/stdlib` is stopped after `RUN_TIMEOUT` seconds (default 120). To run some of them, list their names.
+Each task runs `bundle install` on its `Gemfile` first. Before running `test/stdlib/run.rb`, `test/frameworks/run.rb` or `test/sinatra/run.rb` directly, run `BUNDLE_GEMFILE=<Gemfile> bundle install` with `test/stdlib/bundler_require_fixtures/Gemfile`, `test/frameworks/Gemfile` or `test/sinatra/Gemfile`. Each test in `test/stdlib` is stopped after `RUN_TIMEOUT` seconds (default 120). To run some of them, list their names.
 
 ```
 ruby test/stdlib/run.rb <name> [<name>...]
@@ -79,17 +80,24 @@ A tool listed in `test/frameworks/unsupported.txt` as `<tool>: <reason>` is skip
 
 ### Sinatra
 
-`test/sinatra` is an app for starting the same Sinatra app on CRuby and on PicoRuby with the same Rack handler (`picoruby/lib/rackup/handler/picoruby.rb`) and comparing the responses by hand. It is not part of `rake test`. Run the following in order from the repository root, starting the two servers in separate terminals.
+`test/sinatra/run.rb` starts the Sinatra app `test/sinatra/config.ru` on CRuby and on PicoRuby with the same Rack handler (`picoruby/lib/rackup/handler/picoruby.rb`), each on a free localhost port, and waits up to `BOOT_TIMEOUT` seconds (default 60) for each to accept connections. It then runs `sinatra_probe.rb` against each, which sends a request to each route in `config.ru` and prints the responses, and stops both servers. The servers' output is in `tmp/sinatra_test/<cruby|picoruby>.log` and is printed when a server does not start.
+
+The two servers are started as follows, where the ports are chosen at run time.
 
 ```
-BUNDLE_GEMFILE=test/sinatra/Gemfile bundle install
-BUNDLE_GEMFILE=test/sinatra/Gemfile bundle picoruby exec rackup -o 127.0.0.1 -p 9393 test/sinatra/config.ru
-BUNDLE_GEMFILE=test/sinatra/Gemfile bundle exec rackup -r ./picoruby/lib/rackup/handler/picoruby.rb -s picoruby -o 127.0.0.1 -p 9394 test/sinatra/config.ru
-ruby test/sinatra/sinatra_probe.rb 9393
-ruby test/sinatra/sinatra_probe.rb 9394
+BUNDLE_GEMFILE=test/sinatra/Gemfile bundle picoruby exec rackup -o 127.0.0.1 -p <port> test/sinatra/config.ru
+BUNDLE_GEMFILE=test/sinatra/Gemfile bundle exec rackup -r ./picoruby/lib/rackup/handler/picoruby.rb -s picoruby -o 127.0.0.1 -p <port> test/sinatra/config.ru
 ```
 
-`sinatra_probe.rb` sends a request to each route in `config.ru` and prints the responses. The two outputs differ only in the Ruby name and version in the `/` and `/json` responses and in the port in the `Location` of `/redirect`.
+Before comparing, `run.rb` replaces these parts of the output, and nothing else:
+
+| Part | Replaced with |
+| --- | --- |
+| `hello from <ruby or mruby> <version>` in the `/` response | `hello from ENGINE VERSION` |
+| `"engine":"<ruby or mruby>"` in the `/json` response | `"engine":"ENGINE"` |
+| `http://127.0.0.1:<port>/` in the `Location` of `/redirect` | `http://127.0.0.1:PORT/` |
+
+The task prints `PASS sinatra` when the outputs match. Otherwise it prints `FAIL sinatra` with the differing lines and both outputs and exits 1.
 
 ## Tools
 
