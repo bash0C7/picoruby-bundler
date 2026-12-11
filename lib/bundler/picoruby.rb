@@ -12,6 +12,8 @@ module Bundler
     STDLIB_KEYS = %w[sitelibdir sitearchdir sitedir vendorlibdir vendorarchdir vendordir rubylibdir rubyarchdir].freeze
     FEATURES = %w[rubygems].freeze
     DEFAULT_HEAP_SIZE = "131072".freeze
+    GEM_CONSTANTS = %w[DEFAULT_HOST DEFAULT_SOURCE_DATE_EPOCH GEM_DEP_FILES MARSHAL_SPEC_DIR REPOSITORY_DEFAULT_GEM_SUBDIRECTORIES REPOSITORY_SUBDIRECTORIES RUBYGEMS_DIR].freeze
+    SPEC_READERS = %w[name summary description authors email homepage licenses metadata executables extensions bindir require_paths raw_require_paths full_require_paths full_gem_path gem_dir gems_dir base_dir spec_dir spec_file extension_dir extensions_dir loaded_from bin_dir full_name original_name spec_name default_gem?].freeze
     USAGE = <<~TEXT.freeze
       usage: bundle picoruby exec <script|command> [args]
              bundle picoruby polyfills
@@ -177,7 +179,7 @@ module Bundler
 
     def self.write(dir, dependencies, specs)
       FileUtils.mkdir_p(File.join(dir, "bin"))
-      File.write(File.join(dir, "rbconfig.json"), rbconfig_json(dir))
+      File.write(File.join(dir, "rbconfig.json"), rbconfig_json(dir, specs))
       File.write(File.join(dir, "setup.rb"), setup_source(dir, dependencies, specs))
       ruby = File.join(dir, "bin", "ruby")
       File.write(ruby, ruby_command_source(dir))
@@ -221,14 +223,34 @@ module Bundler
       SH
     end
 
-    def self.rbconfig_json(dir)
+    def self.rbconfig_json(dir, specs)
       command = { "bindir" => File.join(dir, "bin"), "ruby_install_name" => "ruby", "RUBY_INSTALL_NAME" => "ruby", "EXEEXT" => "" }
       JSON.generate(
         "TOPDIR" => RbConfig::TOPDIR,
         "DESTDIR" => RbConfig::DESTDIR,
         "CONFIG" => RbConfig::CONFIG.merge(command),
         "MAKEFILE_CONFIG" => RbConfig::MAKEFILE_CONFIG.merge(command),
-        "GEM" => { "VERSION" => Gem::VERSION, "path" => Gem.path, "default_dir" => Gem.default_dir }
+        "GEM" => { "VERSION" => Gem::VERSION, "path" => Gem.path, "default_dir" => Gem.default_dir, "constants" => GEM_CONSTANTS.to_h { |name| [name, Gem.const_get(name)] }, "specs" => spec_records(specs) }
+      )
+    end
+
+    def self.spec_records(specs)
+      names = specs.map(&:name)
+      defaults = Bundler.rubygems.default_stubs.map(&:to_spec).reject { |spec| names.include?(spec.name) }
+      specs.map { |spec| spec_record(spec, true) } + defaults.map { |spec| spec_record(spec, false) }
+    end
+
+    def self.spec_record(spec, activated)
+      record = SPEC_READERS.to_h { |reader| [reader.delete_suffix("?"), spec.public_send(reader)] }
+      record.merge(
+        "version" => spec.version.to_s,
+        "platform" => spec.platform.to_s,
+        "original_platform" => spec.original_platform.to_s,
+        "required_ruby_version" => spec.required_ruby_version.as_list,
+        "required_rubygems_version" => spec.required_rubygems_version.as_list,
+        "dependencies" => spec.dependencies.map { |dep| [dep.name, dep.requirement.as_list, dep.type.to_s] },
+        "activated" => activated,
+        "stub" => !spec.instance_of?(Gem::Specification)
       )
     end
 

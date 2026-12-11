@@ -2,12 +2,14 @@ require "rbconfig"
 
 dir = File.expand_path(ARGV[0] || __dir__)
 
-def lines_for(mod)
-  mod.instance_methods(false).map { |n| "#{mod.name}##{n}" } + mod.singleton_methods(false).map { |n| "#{mod.name}.#{n}" }
+def lines_for(mod, *bases)
+  names = mod.instance_methods(false) + bases.flat_map { |base| base.instance_methods(false) }
+  names.map { |n| "#{mod.name}##{n}" } + mod.singleton_methods(false).map { |n| "#{mod.name}.#{n}" }
 end
 
 lists = {
-  "rubygems" => lines_for(Gem) + ["Kernel#gem"],
+  "rubygems" => lines_for(Gem) + lines_for(Gem::Specification, Gem::BasicSpecification) + ["Kernel#gem"],
+  "rubygems_constants" => Gem.constants(false).map { |n| "Gem::#{n}" },
   "rbconfig" => lines_for(RbConfig)
 }
 
