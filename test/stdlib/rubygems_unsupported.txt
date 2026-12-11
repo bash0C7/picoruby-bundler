@@ -121,8 +121,8 @@ Gem.user_home: rubygems is not run on PicoRuby: Bundler resolved the gems in CRu
 Gem.vendor_dir: rubygems is not run on PicoRuby: Bundler resolved the gems in CRuby, so there is no installed-gem database, installer, source or command to back it
 Gem.write_binary: rubygems is not run on PicoRuby: Bundler resolved the gems in CRuby, so there is no installed-gem database, installer, source or command to back it
 Gem::Specification#_deprecated_datadir: reads or names files in the gem's install tree (build info, cache, docs, extensions, gemspec), which PicoRuby does not have
-Gem::Specification#_dump: a gemspec attribute or serialization that is not written to rbconfig.json, because no lookup of a resolved spec reads it
-Gem::Specification#abbreviate: a gemspec attribute or serialization that is not written to rbconfig.json, because no lookup of a resolved spec reads it
+Gem::Specification#_dump: a gemspec attribute or serialization that is not written to rubygems.literals, because no lookup of a resolved spec reads it
+Gem::Specification#abbreviate: a gemspec attribute or serialization that is not written to rubygems.literals, because no lookup of a resolved spec reads it
 Gem::Specification#activate: Bundler activated the gems in CRuby; PicoRuby has no activation, conflict check or extension build to run
 Gem::Specification#activate_dependencies: Bundler activated the gems in CRuby; PicoRuby has no activation, conflict check or extension build to run
 Gem::Specification#activated=: a spec on PicoRuby is the resolved spec Bundler wrote at bundle install, read-only; there is no gemspec to author or change
@@ -133,7 +133,7 @@ Gem::Specification#add_runtime_dependency: a spec on PicoRuby is the resolved sp
 Gem::Specification#add_self_to_load_path: Bundler activated the gems in CRuby; PicoRuby has no activation, conflict check or extension build to run
 Gem::Specification#author=: a spec on PicoRuby is the resolved spec Bundler wrote at bundle install, read-only; there is no gemspec to author or change
 Gem::Specification#authors=: a spec on PicoRuby is the resolved spec Bundler wrote at bundle install, read-only; there is no gemspec to author or change
-Gem::Specification#autorequire: a gemspec attribute or serialization that is not written to rbconfig.json, because no lookup of a resolved spec reads it
+Gem::Specification#autorequire: a gemspec attribute or serialization that is not written to rubygems.literals, because no lookup of a resolved spec reads it
 Gem::Specification#autorequire=: a spec on PicoRuby is the resolved spec Bundler wrote at bundle install, read-only; there is no gemspec to author or change
 Gem::Specification#base_dir=: a spec on PicoRuby is the resolved spec Bundler wrote at bundle install, read-only; there is no gemspec to author or change
 Gem::Specification#base_dir_priority: tie-breaker of rubygems' sort between copies of one gem; the PicoRuby list holds one spec per name and version
@@ -144,34 +144,34 @@ Gem::Specification#build_info_dir: reads or names files in the gem's install tre
 Gem::Specification#build_info_file: reads or names files in the gem's install tree (build info, cache, docs, extensions, gemspec), which PicoRuby does not have
 Gem::Specification#cache_dir: reads or names files in the gem's install tree (build info, cache, docs, extensions, gemspec), which PicoRuby does not have
 Gem::Specification#cache_file: reads or names files in the gem's install tree (build info, cache, docs, extensions, gemspec), which PicoRuby does not have
-Gem::Specification#cert_chain: a gemspec attribute or serialization that is not written to rbconfig.json, because no lookup of a resolved spec reads it
+Gem::Specification#cert_chain: a gemspec attribute or serialization that is not written to rubygems.literals, because no lookup of a resolved spec reads it
 Gem::Specification#cert_chain=: a spec on PicoRuby is the resolved spec Bundler wrote at bundle install, read-only; there is no gemspec to author or change
 Gem::Specification#conflicts: Bundler activated the gems in CRuby; PicoRuby has no activation, conflict check or extension build to run
 Gem::Specification#conflicts_when_loaded_with?: Bundler activated the gems in CRuby; PicoRuby has no activation, conflict check or extension build to run
 Gem::Specification#contains_requirable_file?: rubygems searches the gem's directory under gems_dir/full_name, which is not where a path or git gem lives; PicoRuby has no such directory layout to search
 Gem::Specification#datadir: reads or names files in the gem's install tree (build info, cache, docs, extensions, gemspec), which PicoRuby does not have
-Gem::Specification#date: a gemspec attribute or serialization that is not written to rbconfig.json, because no lookup of a resolved spec reads it
+Gem::Specification#date: a gemspec attribute or serialization that is not written to rubygems.literals, because no lookup of a resolved spec reads it
 Gem::Specification#date=: a spec on PicoRuby is the resolved spec Bundler wrote at bundle install, read-only; there is no gemspec to author or change
 Gem::Specification#default_gem_priority: tie-breaker of rubygems' sort between copies of one gem; the PicoRuby list holds one spec per name and version
-Gem::Specification#default_value: a gemspec attribute or serialization that is not written to rbconfig.json, because no lookup of a resolved spec reads it
+Gem::Specification#default_value: a gemspec attribute or serialization that is not written to rubygems.literals, because no lookup of a resolved spec reads it
 Gem::Specification#dependent_gems: Bundler activated the gems in CRuby; PicoRuby has no activation, conflict check or extension build to run
 Gem::Specification#dependent_specs: Bundler activated the gems in CRuby; PicoRuby has no activation, conflict check or extension build to run
 Gem::Specification#description=: a spec on PicoRuby is the resolved spec Bundler wrote at bundle install, read-only; there is no gemspec to author or change
 Gem::Specification#doc_dir: reads or names files in the gem's install tree (build info, cache, docs, extensions, gemspec), which PicoRuby does not have
 Gem::Specification#email=: a spec on PicoRuby is the resolved spec Bundler wrote at bundle install, read-only; there is no gemspec to author or change
-Gem::Specification#encode_with: a gemspec attribute or serialization that is not written to rbconfig.json, because no lookup of a resolved spec reads it
-Gem::Specification#eql?: a gemspec attribute or serialization that is not written to rbconfig.json, because no lookup of a resolved spec reads it
+Gem::Specification#encode_with: a gemspec attribute or serialization that is not written to rubygems.literals, because no lookup of a resolved spec reads it
+Gem::Specification#eql?: a gemspec attribute or serialization that is not written to rubygems.literals, because no lookup of a resolved spec reads it
 Gem::Specification#executable=: a spec on PicoRuby is the resolved spec Bundler wrote at bundle install, read-only; there is no gemspec to author or change
 Gem::Specification#executables=: a spec on PicoRuby is the resolved spec Bundler wrote at bundle install, read-only; there is no gemspec to author or change
 Gem::Specification#extension_dir=: a spec on PicoRuby is the resolved spec Bundler wrote at bundle install, read-only; there is no gemspec to author or change
 Gem::Specification#extensions=: a spec on PicoRuby is the resolved spec Bundler wrote at bundle install, read-only; there is no gemspec to author or change
-Gem::Specification#extra_rdoc_files: a gemspec attribute or serialization that is not written to rbconfig.json, because no lookup of a resolved spec reads it
+Gem::Specification#extra_rdoc_files: a gemspec attribute or serialization that is not written to rubygems.literals, because no lookup of a resolved spec reads it
 Gem::Specification#extra_rdoc_files=: a spec on PicoRuby is the resolved spec Bundler wrote at bundle install, read-only; there is no gemspec to author or change
 Gem::Specification#file_name: reads or names files in the gem's install tree (build info, cache, docs, extensions, gemspec), which PicoRuby does not have
-Gem::Specification#files: a gemspec attribute or serialization that is not written to rbconfig.json, because no lookup of a resolved spec reads it
+Gem::Specification#files: a gemspec attribute or serialization that is not written to rubygems.literals, because no lookup of a resolved spec reads it
 Gem::Specification#files=: a spec on PicoRuby is the resolved spec Bundler wrote at bundle install, read-only; there is no gemspec to author or change
-Gem::Specification#flatten_require_paths: a gemspec attribute or serialization that is not written to rbconfig.json, because no lookup of a resolved spec reads it
-Gem::Specification#for_cache: a gemspec attribute or serialization that is not written to rbconfig.json, because no lookup of a resolved spec reads it
+Gem::Specification#flatten_require_paths: a gemspec attribute or serialization that is not written to rubygems.literals, because no lookup of a resolved spec reads it
+Gem::Specification#for_cache: a gemspec attribute or serialization that is not written to rubygems.literals, because no lookup of a resolved spec reads it
 Gem::Specification#full_gem_path=: a spec on PicoRuby is the resolved spec Bundler wrote at bundle install, read-only; there is no gemspec to author or change
 Gem::Specification#full_name_with_location: reads or names files in the gem's install tree (build info, cache, docs, extensions, gemspec), which PicoRuby does not have
 Gem::Specification#gem_build_complete_path: reads or names files in the gem's install tree (build info, cache, docs, extensions, gemspec), which PicoRuby does not have
@@ -181,67 +181,67 @@ Gem::Specification#has_unit_tests?: reads or names files in the gem's install tr
 Gem::Specification#homepage=: a spec on PicoRuby is the resolved spec Bundler wrote at bundle install, read-only; there is no gemspec to author or change
 Gem::Specification#ignored=: a spec on PicoRuby is the resolved spec Bundler wrote at bundle install, read-only; there is no gemspec to author or change
 Gem::Specification#ignored?: reads or names files in the gem's install tree (build info, cache, docs, extensions, gemspec), which PicoRuby does not have
-Gem::Specification#init_with: a gemspec attribute or serialization that is not written to rbconfig.json, because no lookup of a resolved spec reads it
-Gem::Specification#inspect: a gemspec attribute or serialization that is not written to rbconfig.json, because no lookup of a resolved spec reads it
+Gem::Specification#init_with: a gemspec attribute or serialization that is not written to rubygems.literals, because no lookup of a resolved spec reads it
+Gem::Specification#inspect: a gemspec attribute or serialization that is not written to rubygems.literals, because no lookup of a resolved spec reads it
 Gem::Specification#installable_on_platform?: reads or names files in the gem's install tree (build info, cache, docs, extensions, gemspec), which PicoRuby does not have
-Gem::Specification#installed_by_version: a gemspec attribute or serialization that is not written to rbconfig.json, because no lookup of a resolved spec reads it
+Gem::Specification#installed_by_version: a gemspec attribute or serialization that is not written to rubygems.literals, because no lookup of a resolved spec reads it
 Gem::Specification#installed_by_version=: a spec on PicoRuby is the resolved spec Bundler wrote at bundle install, read-only; there is no gemspec to author or change
-Gem::Specification#internal_init: a gemspec attribute or serialization that is not written to rbconfig.json, because no lookup of a resolved spec reads it
-Gem::Specification#keep_only_files_and_directories: a gemspec attribute or serialization that is not written to rbconfig.json, because no lookup of a resolved spec reads it
+Gem::Specification#internal_init: a gemspec attribute or serialization that is not written to rubygems.literals, because no lookup of a resolved spec reads it
+Gem::Specification#keep_only_files_and_directories: a gemspec attribute or serialization that is not written to rubygems.literals, because no lookup of a resolved spec reads it
 Gem::Specification#lib_dirs_glob: reads or names files in the gem's install tree (build info, cache, docs, extensions, gemspec), which PicoRuby does not have
-Gem::Specification#lib_files: a gemspec attribute or serialization that is not written to rbconfig.json, because no lookup of a resolved spec reads it
+Gem::Specification#lib_files: a gemspec attribute or serialization that is not written to rubygems.literals, because no lookup of a resolved spec reads it
 Gem::Specification#license=: a spec on PicoRuby is the resolved spec Bundler wrote at bundle install, read-only; there is no gemspec to author or change
 Gem::Specification#licenses=: a spec on PicoRuby is the resolved spec Bundler wrote at bundle install, read-only; there is no gemspec to author or change
 Gem::Specification#loaded_from=: a spec on PicoRuby is the resolved spec Bundler wrote at bundle install, read-only; there is no gemspec to author or change
 Gem::Specification#matches_for_glob: reads or names files in the gem's install tree (build info, cache, docs, extensions, gemspec), which PicoRuby does not have
 Gem::Specification#metadata=: a spec on PicoRuby is the resolved spec Bundler wrote at bundle install, read-only; there is no gemspec to author or change
-Gem::Specification#method_missing: a gemspec attribute or serialization that is not written to rbconfig.json, because no lookup of a resolved spec reads it
+Gem::Specification#method_missing: a gemspec attribute or serialization that is not written to rubygems.literals, because no lookup of a resolved spec reads it
 Gem::Specification#missing_extensions?: reads or names files in the gem's install tree (build info, cache, docs, extensions, gemspec), which PicoRuby does not have
 Gem::Specification#name=: a spec on PicoRuby is the resolved spec Bundler wrote at bundle install, read-only; there is no gemspec to author or change
-Gem::Specification#normalize: a gemspec attribute or serialization that is not written to rbconfig.json, because no lookup of a resolved spec reads it
+Gem::Specification#normalize: a gemspec attribute or serialization that is not written to rubygems.literals, because no lookup of a resolved spec reads it
 Gem::Specification#original_platform=: a spec on PicoRuby is the resolved spec Bundler wrote at bundle install, read-only; there is no gemspec to author or change
 Gem::Specification#platform=: a spec on PicoRuby is the resolved spec Bundler wrote at bundle install, read-only; there is no gemspec to author or change
 Gem::Specification#plugins: reads or names files in the gem's install tree (build info, cache, docs, extensions, gemspec), which PicoRuby does not have
-Gem::Specification#post_install_message: a gemspec attribute or serialization that is not written to rbconfig.json, because no lookup of a resolved spec reads it
+Gem::Specification#post_install_message: a gemspec attribute or serialization that is not written to rubygems.literals, because no lookup of a resolved spec reads it
 Gem::Specification#post_install_message=: a spec on PicoRuby is the resolved spec Bundler wrote at bundle install, read-only; there is no gemspec to author or change
-Gem::Specification#pretty_print: a gemspec attribute or serialization that is not written to rbconfig.json, because no lookup of a resolved spec reads it
+Gem::Specification#pretty_print: a gemspec attribute or serialization that is not written to rubygems.literals, because no lookup of a resolved spec reads it
 Gem::Specification#raise_if_conflicts: Bundler activated the gems in CRuby; PicoRuby has no activation, conflict check or extension build to run
-Gem::Specification#rdoc_options: a gemspec attribute or serialization that is not written to rbconfig.json, because no lookup of a resolved spec reads it
+Gem::Specification#rdoc_options: a gemspec attribute or serialization that is not written to rubygems.literals, because no lookup of a resolved spec reads it
 Gem::Specification#rdoc_options=: a spec on PicoRuby is the resolved spec Bundler wrote at bundle install, read-only; there is no gemspec to author or change
-Gem::Specification#removed_method_calls: a gemspec attribute or serialization that is not written to rbconfig.json, because no lookup of a resolved spec reads it
+Gem::Specification#removed_method_calls: a gemspec attribute or serialization that is not written to rubygems.literals, because no lookup of a resolved spec reads it
 Gem::Specification#require_path=: a spec on PicoRuby is the resolved spec Bundler wrote at bundle install, read-only; there is no gemspec to author or change
 Gem::Specification#require_paths=: a spec on PicoRuby is the resolved spec Bundler wrote at bundle install, read-only; there is no gemspec to author or change
 Gem::Specification#required_ruby_version=: a spec on PicoRuby is the resolved spec Bundler wrote at bundle install, read-only; there is no gemspec to author or change
 Gem::Specification#required_rubygems_version=: a spec on PicoRuby is the resolved spec Bundler wrote at bundle install, read-only; there is no gemspec to author or change
-Gem::Specification#requirements: a gemspec attribute or serialization that is not written to rbconfig.json, because no lookup of a resolved spec reads it
+Gem::Specification#requirements: a gemspec attribute or serialization that is not written to rubygems.literals, because no lookup of a resolved spec reads it
 Gem::Specification#requirements=: a spec on PicoRuby is the resolved spec Bundler wrote at bundle install, read-only; there is no gemspec to author or change
-Gem::Specification#reset_nil_attributes_to_default: a gemspec attribute or serialization that is not written to rbconfig.json, because no lookup of a resolved spec reads it
+Gem::Specification#reset_nil_attributes_to_default: a gemspec attribute or serialization that is not written to rubygems.literals, because no lookup of a resolved spec reads it
 Gem::Specification#ri_dir: reads or names files in the gem's install tree (build info, cache, docs, extensions, gemspec), which PicoRuby does not have
-Gem::Specification#rubygems_version: a gemspec attribute or serialization that is not written to rbconfig.json, because no lookup of a resolved spec reads it
+Gem::Specification#rubygems_version: a gemspec attribute or serialization that is not written to rubygems.literals, because no lookup of a resolved spec reads it
 Gem::Specification#rubygems_version=: a spec on PicoRuby is the resolved spec Bundler wrote at bundle install, read-only; there is no gemspec to author or change
-Gem::Specification#sanitize: a gemspec attribute or serialization that is not written to rbconfig.json, because no lookup of a resolved spec reads it
-Gem::Specification#sanitize_string: a gemspec attribute or serialization that is not written to rbconfig.json, because no lookup of a resolved spec reads it
-Gem::Specification#signing_key: a gemspec attribute or serialization that is not written to rbconfig.json, because no lookup of a resolved spec reads it
+Gem::Specification#sanitize: a gemspec attribute or serialization that is not written to rubygems.literals, because no lookup of a resolved spec reads it
+Gem::Specification#sanitize_string: a gemspec attribute or serialization that is not written to rubygems.literals, because no lookup of a resolved spec reads it
+Gem::Specification#signing_key: a gemspec attribute or serialization that is not written to rubygems.literals, because no lookup of a resolved spec reads it
 Gem::Specification#signing_key=: a spec on PicoRuby is the resolved spec Bundler wrote at bundle install, read-only; there is no gemspec to author or change
-Gem::Specification#source: a gemspec attribute or serialization that is not written to rbconfig.json, because no lookup of a resolved spec reads it
+Gem::Specification#source: a gemspec attribute or serialization that is not written to rubygems.literals, because no lookup of a resolved spec reads it
 Gem::Specification#source_paths: reads or names files in the gem's install tree (build info, cache, docs, extensions, gemspec), which PicoRuby does not have
-Gem::Specification#specification_version: a gemspec attribute or serialization that is not written to rbconfig.json, because no lookup of a resolved spec reads it
+Gem::Specification#specification_version: a gemspec attribute or serialization that is not written to rubygems.literals, because no lookup of a resolved spec reads it
 Gem::Specification#specification_version=: a spec on PicoRuby is the resolved spec Bundler wrote at bundle install, read-only; there is no gemspec to author or change
 Gem::Specification#summary=: a spec on PicoRuby is the resolved spec Bundler wrote at bundle install, read-only; there is no gemspec to author or change
-Gem::Specification#test_file: a gemspec attribute or serialization that is not written to rbconfig.json, because no lookup of a resolved spec reads it
+Gem::Specification#test_file: a gemspec attribute or serialization that is not written to rubygems.literals, because no lookup of a resolved spec reads it
 Gem::Specification#test_file=: a spec on PicoRuby is the resolved spec Bundler wrote at bundle install, read-only; there is no gemspec to author or change
-Gem::Specification#test_files: a gemspec attribute or serialization that is not written to rbconfig.json, because no lookup of a resolved spec reads it
+Gem::Specification#test_files: a gemspec attribute or serialization that is not written to rubygems.literals, because no lookup of a resolved spec reads it
 Gem::Specification#test_files=: a spec on PicoRuby is the resolved spec Bundler wrote at bundle install, read-only; there is no gemspec to author or change
-Gem::Specification#this: a gemspec attribute or serialization that is not written to rbconfig.json, because no lookup of a resolved spec reads it
+Gem::Specification#this: a gemspec attribute or serialization that is not written to rubygems.literals, because no lookup of a resolved spec reads it
 Gem::Specification#to_fullpath: reads or names files in the gem's install tree (build info, cache, docs, extensions, gemspec), which PicoRuby does not have
-Gem::Specification#to_ruby: a gemspec attribute or serialization that is not written to rbconfig.json, because no lookup of a resolved spec reads it
-Gem::Specification#to_ruby_for_cache: a gemspec attribute or serialization that is not written to rbconfig.json, because no lookup of a resolved spec reads it
-Gem::Specification#to_yaml: a gemspec attribute or serialization that is not written to rbconfig.json, because no lookup of a resolved spec reads it
+Gem::Specification#to_ruby: a gemspec attribute or serialization that is not written to rubygems.literals, because no lookup of a resolved spec reads it
+Gem::Specification#to_ruby_for_cache: a gemspec attribute or serialization that is not written to rubygems.literals, because no lookup of a resolved spec reads it
+Gem::Specification#to_yaml: a gemspec attribute or serialization that is not written to rubygems.literals, because no lookup of a resolved spec reads it
 Gem::Specification#traverse: Bundler activated the gems in CRuby; PicoRuby has no activation, conflict check or extension build to run
-Gem::Specification#validate: a gemspec attribute or serialization that is not written to rbconfig.json, because no lookup of a resolved spec reads it
-Gem::Specification#validate_for_resolution: a gemspec attribute or serialization that is not written to rbconfig.json, because no lookup of a resolved spec reads it
+Gem::Specification#validate: a gemspec attribute or serialization that is not written to rubygems.literals, because no lookup of a resolved spec reads it
+Gem::Specification#validate_for_resolution: a gemspec attribute or serialization that is not written to rubygems.literals, because no lookup of a resolved spec reads it
 Gem::Specification#version=: a spec on PicoRuby is the resolved spec Bundler wrote at bundle install, read-only; there is no gemspec to author or change
-Gem::Specification#yaml_initialize: a gemspec attribute or serialization that is not written to rbconfig.json, because no lookup of a resolved spec reads it
+Gem::Specification#yaml_initialize: a gemspec attribute or serialization that is not written to rubygems.literals, because no lookup of a resolved spec reads it
 Gem::Specification._latest_specs: internal of rubygems' spec store and resolver, with no caller on PicoRuby
 Gem::Specification._load: internal of rubygems' spec store and resolver, with no caller on PicoRuby
 Gem::Specification._resort!: internal of rubygems' spec store and resolver, with no caller on PicoRuby

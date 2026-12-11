@@ -1,3 +1,3 @@
-Gem::ConfigFile: the file calls Gem.operating_system_defaults and the other methods of rubygems/defaults, which would replace the Gem.default_dir and Gem.path that picoruby/lib/rubygems.rb takes from rbconfig.json, so PicoRuby does not load it
+Gem::ConfigFile: the file calls Gem.operating_system_defaults and the other methods of rubygems/defaults, which would replace the Gem.default_dir and Gem.path that picoruby/lib/rubygems.rb takes from rubygems.literals, so PicoRuby does not load it
 Gem::Licenses: PicoRuby's regexp engine rejects the license identifier pattern of rubygems/util/licenses.rb with RegexpError: pattern too large
 Gem::SpecFetcher: rubygems/spec_fetcher.rb requires the remote fetcher and with it io/wait, which PicoRuby does not have; Bundler resolved the gems in CRuby, so nothing is fetched on PicoRuby

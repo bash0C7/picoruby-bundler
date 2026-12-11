@@ -1,7 +1,5 @@
-require "json"
-
 module RbConfig
-  data = JSON.parse(File.read(File.join(PicorubyBundler::DIR, "rbconfig.json")))
+  data = eval(File.read(File.join(PicorubyBundler::DIR, "rbconfig.literals")))
   TOPDIR = data["TOPDIR"]
   DESTDIR = data["DESTDIR"]
   CONFIG = data["CONFIG"]

@@ -158,7 +158,7 @@ module Bundler
 
       setup = File.join(dir, "setup.rb")
       lock = Bundler.default_lockfile.to_s
-      generated = [setup, File.join(dir, "rbconfig.json"), File.join(dir, "bin", "ruby")]
+      generated = [setup, File.join(dir, "rbconfig.literals"), File.join(dir, "rubygems.literals"), File.join(dir, "bin", "ruby")]
       generated.each { |file| checks << [File.file?(file), "#{file}: #{File.file?(file) ? "exists" : "missing"}"] }
       if File.file?(lock) && generated.all? { |file| File.file?(file) }
         generated.each { |file| checks << [File.mtime(file) > File.mtime(lock), "#{file} (#{File.mtime(file)}) newer than #{lock} (#{File.mtime(lock)})"] }
@@ -179,7 +179,8 @@ module Bundler
 
     def self.write(dir, dependencies, specs)
       FileUtils.mkdir_p(File.join(dir, "bin"))
-      File.write(File.join(dir, "rbconfig.json"), rbconfig_json(dir, specs))
+      File.write(File.join(dir, "rbconfig.literals"), rbconfig_literals(dir))
+      File.write(File.join(dir, "rubygems.literals"), rubygems_literals(specs))
       File.write(File.join(dir, "setup.rb"), setup_source(dir, dependencies, specs))
       ruby = File.join(dir, "bin", "ruby")
       File.write(ruby, ruby_command_source(dir))
@@ -223,15 +224,25 @@ module Bundler
       SH
     end
 
-    def self.rbconfig_json(dir, specs)
+    def self.rbconfig_literals(dir)
       command = { "bindir" => File.join(dir, "bin"), "ruby_install_name" => "ruby", "RUBY_INSTALL_NAME" => "ruby", "EXEEXT" => "" }
-      JSON.generate(
+      literals(
         "TOPDIR" => RbConfig::TOPDIR,
         "DESTDIR" => RbConfig::DESTDIR,
         "CONFIG" => RbConfig::CONFIG.merge(command),
-        "MAKEFILE_CONFIG" => RbConfig::MAKEFILE_CONFIG.merge(command),
-        "GEM" => { "VERSION" => Gem::VERSION, "path" => Gem.path, "default_dir" => Gem.default_dir, "constants" => GEM_CONSTANTS.to_h { |name| [name, Gem.const_get(name)] }, "specs" => spec_records(specs) }
+        "MAKEFILE_CONFIG" => RbConfig::MAKEFILE_CONFIG.merge(command)
       )
+    end
+
+    def self.rubygems_literals(specs)
+      literals(
+        { "VERSION" => Gem::VERSION, "path" => Gem.path, "default_dir" => Gem.default_dir, "constants" => GEM_CONSTANTS.to_h { |name| [name, Gem.const_get(name)] } },
+        *spec_records(specs)
+      )
+    end
+
+    def self.literals(*values)
+      values.map { |value| JSON.parse(JSON.generate(value)).inspect }.join("\n") + "\n"
     end
 
     def self.spec_records(specs)

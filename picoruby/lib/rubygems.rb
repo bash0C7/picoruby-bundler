@@ -1,8 +1,14 @@
-require "json"
 require "rbconfig"
 
 module Gem
-  data = JSON.parse(File.read(File.join(PicorubyBundler::DIR, "rbconfig.json")))["GEM"]
+  data = nil
+  @spec_records = []
+  File.open(File.join(PicorubyBundler::DIR, "rubygems.literals")) do |file|
+    data = eval(file.gets)
+    while (line = file.gets)
+      @spec_records << eval(line)
+    end
+  end
   VERSION = data["VERSION"]
   data["constants"].each { |name, value| const_set(name, value) }
   WIN_PATTERNS = [/bccwin/i, /cygwin/i, /djgpp/i, /mingw/i, /mswin/i, /wince/i].freeze
@@ -10,7 +16,6 @@ module Gem
   @path = data["path"]
   @default_dir = data["default_dir"]
   @loaded_specs = {}
-  @spec_records = data["specs"]
 
   %w[rubygems rubygems/specification rubygems/defaults rubygems/win_platform].each { |feature| $LOADED_FEATURES << File.join(RUBYGEMS_DIR, "#{feature}.rb") }
 
