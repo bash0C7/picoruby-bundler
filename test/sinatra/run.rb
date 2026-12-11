@@ -9,7 +9,7 @@ ROOT = File.expand_path("../..", DIR)
 NOFILE = [256, Process.getrlimit(:NOFILE)[1]]
 BOOT_TIMEOUT = (ENV["BOOT_TIMEOUT"] || "60").to_i
 PROBE_TIMEOUT = (ENV["RUN_TIMEOUT"] || "120").to_i
-LOG_DIR = File.join(ROOT, "tmp/sinatra_test")
+LOG_DIR = File.join(ROOT, "test/generated/sinatra")
 ENV_BASE = { "BUNDLE_GEMFILE" => File.join(DIR, "Gemfile") }
 CONFIG = File.join(DIR, "config.ru")
 

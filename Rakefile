@@ -1,16 +1,27 @@
 require "bundler"
+require "fileutils"
 require_relative "lib/bundler/picoruby"
 
-PICORUBY_SOURCE = File.join(__dir__, "tmp/picoruby")
+PICORUBY_SOURCE = File.join(__dir__, "test/cache/picoruby", Bundler::Picoruby::PICORUBY_REVISION)
+PICORUBY_BINARY = Bundler::Picoruby.built_binary(PICORUBY_SOURCE)
 
-task :picoruby do
+file PICORUBY_BINARY => [Bundler::Picoruby::BUILD_CONFIG, *FileList[File.join(__dir__, "mrbgems/**/*")].select { |path| File.file?(path) }] do
   Bundler::Picoruby.build(PICORUBY_SOURCE) or abort("picoruby: build of PicoRuby #{Bundler::Picoruby::PICORUBY_REVISION} failed")
+  FileUtils.touch(PICORUBY_BINARY)
+end
+
+task picoruby: PICORUBY_BINARY
+
+task "picoruby:clean" do
+  Dir.glob(File.join(__dir__, "test/cache/picoruby/*")).each do |dir|
+    FileUtils.rm_rf(dir) unless dir == PICORUBY_SOURCE
+  end
 end
 
 task :picoruby_binary do
   next if ENV["PICORUBY"]
   Rake::Task[:picoruby].invoke
-  ENV["PICORUBY"] = Bundler::Picoruby.built_binary(PICORUBY_SOURCE)
+  ENV["PICORUBY"] = PICORUBY_BINARY
 end
 
 task test: ["test:stdlib", "test:frameworks", "test:sinatra"]

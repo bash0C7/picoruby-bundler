@@ -2,3 +2,5 @@
 /test/sinatra/.bundle/
 /test/frameworks/.bundle/
 /test/stdlib/bundler_require_fixtures/.bundle/
+/test/cache/
+/test/generated/

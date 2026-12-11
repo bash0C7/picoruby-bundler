@@ -8,7 +8,7 @@ TIMEOUT = (ENV["RUN_TIMEOUT"] || "120").to_i
 NOFILE = [256, Process.getrlimit(:NOFILE)[1]]
 NAMES = %w[bundler_require rubygems specification rubygems_constants rbconfig ruby_command boot]
 
-SETUP_DIR = File.join(ROOT, "tmp/stdlib_test")
+SETUP_DIR = File.join(ROOT, "test/generated/stdlib")
 
 $LOAD_PATH.unshift(File.join(ROOT, "lib"))
 ENV["BUNDLER_VERSION"] = File.read(File.join(DIR, "bundler_require_fixtures/Gemfile.lock"))[/^BUNDLED WITH\n\s+(\S+)/, 1]

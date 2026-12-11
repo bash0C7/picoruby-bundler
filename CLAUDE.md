@@ -23,7 +23,7 @@ Change only this repository and picoruby-polyfill (https://github.com/bash0C7/pi
 ## Tracing a difference
 
 - Run the same probe on CRuby and PicoRuby and show the difference in their output before fixing it.
-- Follow the source that decides the behavior line by line and find the line that causes it. With `<picoruby>` as the PicoRuby checkout that `rake picoruby` makes in `tmp/picoruby`, the main places are:
+- Follow the source that decides the behavior line by line and find the line that causes it. With `<picoruby>` as the PicoRuby checkout that `rake picoruby` makes in `test/cache/picoruby/<revision>`, the main places are:
   - Ruby parts of PicoRuby's built-in gems: `<picoruby>/mrbgems/<gem>/mrblib`
   - mruby's VM: `<picoruby>/mrbgems/picoruby-mruby/lib/mruby/src/vm.c`
   - PicoRuby's compiler: `<picoruby>/mrbgems/mruby-compiler/src/codegen.c`

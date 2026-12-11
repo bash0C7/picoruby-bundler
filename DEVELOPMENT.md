@@ -56,7 +56,7 @@ The regular expression engine of the build is `mruby-regexp`, the gem under `<pi
 rake test
 ```
 
-With `PICORUBY` unset, each task first runs `rake picoruby`, which builds PicoRuby in `tmp/picoruby` as `bundle picoruby build` does, and runs the tests with that binary. `PICORUBY=<binary> rake test` runs them with another binary.
+With `PICORUBY` unset, each task first runs `rake picoruby`, which builds PicoRuby at `PICORUBY_REVISION` in `test/cache/picoruby/<revision>` as `bundle picoruby build` does, and runs the tests with that binary. The build is made once and reused: `rake picoruby` rebuilds only when `examples/build_config/host-bundler.rb` or a file under `mrbgems` is newer than the binary. `rake picoruby:clean` removes the builds of other revisions under `test/cache/picoruby`. `PICORUBY=<binary> rake test` runs the tests with another binary. Files the tests generate go to `test/generated`; `tmp` is for investigation probes.
 
 | Task | What it checks |
 | --- | --- |
@@ -103,7 +103,7 @@ A tool listed in `test/frameworks/unsupported.txt` as `<tool>: <reason>` is skip
 
 ### Sinatra
 
-`test/sinatra/run.rb` starts the Sinatra app `test/sinatra/config.ru` on CRuby and on PicoRuby with the same Rack handler (`picoruby/lib/rackup/handler/picoruby.rb`), each on a free localhost port, and waits up to `BOOT_TIMEOUT` seconds (default 60) for each to accept connections. It then runs `sinatra_probe.rb` against each, which sends a request to each route in `config.ru` and prints the responses, and stops both servers. The servers' output is in `tmp/sinatra_test/<cruby|picoruby>.log` and is printed when a server does not start.
+`test/sinatra/run.rb` starts the Sinatra app `test/sinatra/config.ru` on CRuby and on PicoRuby with the same Rack handler (`picoruby/lib/rackup/handler/picoruby.rb`), each on a free localhost port, and waits up to `BOOT_TIMEOUT` seconds (default 60) for each to accept connections. It then runs `sinatra_probe.rb` against each, which sends a request to each route in `config.ru` and prints the responses, and stops both servers. The servers' output is in `test/generated/sinatra/<cruby|picoruby>.log` and is printed when a server does not start.
 
 The two servers are started as follows, where the ports are chosen at run time.
 
