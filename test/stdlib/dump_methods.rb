@@ -7,8 +7,11 @@ def lines_for(mod, *bases)
   names.map { |n| "#{mod.name}##{n}" } + mod.singleton_methods(false).map { |n| "#{mod.name}.#{n}" }
 end
 
+specification = lines_for(Gem::Specification, Gem::BasicSpecification) + Gem::Specification.constants(false).map { |n| "Gem::Specification::#{n}" }
+
 lists = {
-  "rubygems" => lines_for(Gem) + lines_for(Gem::Specification, Gem::BasicSpecification) + ["Kernel#gem"],
+  "rubygems" => lines_for(Gem) + ["Kernel#gem"],
+  "specification" => specification,
   "rubygems_constants" => Gem.constants(false).map { |n| "Gem::#{n}" },
   "rbconfig" => lines_for(RbConfig)
 }

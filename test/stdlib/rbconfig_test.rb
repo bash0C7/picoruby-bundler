@@ -58,4 +58,6 @@ check("RbConfig.fire_update! with the same value", nil) do
   RbConfig.fire_update!("PROBE_A", "a", mk, { "PROBE_A" => "a" })
 end
 
+check("CROSS_COMPILING", [true, nil]) { [Object.const_defined?(:CROSS_COMPILING), CROSS_COMPILING] }
+
 check_finish

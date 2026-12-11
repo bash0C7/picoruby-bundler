@@ -13,7 +13,8 @@ module Bundler
     FEATURES = %w[rubygems].freeze
     DEFAULT_HEAP_SIZE = "131072".freeze
     GEM_CONSTANTS = %w[DEFAULT_HOST DEFAULT_SOURCE_DATE_EPOCH GEM_DEP_FILES MARSHAL_SPEC_DIR REPOSITORY_DEFAULT_GEM_SUBDIRECTORIES REPOSITORY_SUBDIRECTORIES RUBYGEMS_DIR].freeze
-    SPEC_READERS = %w[name summary description authors email homepage licenses metadata executables extensions bindir require_paths raw_require_paths full_require_paths full_gem_path gem_dir gems_dir base_dir spec_dir spec_file extension_dir extensions_dir loaded_from bin_dir full_name original_name spec_name default_gem?].freeze
+    SPEC_READERS = %w[name summary description authors email homepage licenses metadata executables extensions bindir raw_require_paths full_require_paths full_gem_path gem_dir gems_dir base_dir spec_dir spec_file extension_dir extensions_dir loaded_from bin_dir].freeze
+    FULL_SPEC_READERS = %w[post_install_message requirements rdoc_options extra_rdoc_files autorequire rubygems_version specification_version].freeze
     USAGE = <<~TEXT.freeze
       usage: bundle picoruby exec <script|command> [args]
              bundle picoruby polyfills
@@ -249,7 +250,7 @@ module Bundler
 
     def self.rubygems_literals(specs)
       literals(
-        { "VERSION" => Gem::VERSION, "path" => Gem.path, "default_dir" => Gem.default_dir, "constants" => GEM_CONSTANTS.to_h { |name| [name, Gem.const_get(name)] } },
+        { "VERSION" => Gem::VERSION, "dir" => Gem.dir, "path" => Gem.path, "default_dir" => Gem.default_dir, "constants" => GEM_CONSTANTS.to_h { |name| [name, Gem.const_get(name)] } },
         *spec_records(specs)
       )
     end
@@ -265,8 +266,12 @@ module Bundler
     end
 
     def self.spec_record(spec, activated)
-      record = SPEC_READERS.to_h { |reader| [reader.delete_suffix("?"), spec.public_send(reader)] }
+      full = spec.to_spec
+      record = SPEC_READERS.to_h { |reader| [reader, spec.public_send(reader)] }
+      record = record.merge(FULL_SPEC_READERS.to_h { |reader| [reader, full.public_send(reader)] })
       record.merge(
+        "date" => full.date.strftime("%Y-%m-%d"),
+        "installed_by_version" => full.installed_by_version.to_s,
         "version" => spec.version.to_s,
         "platform" => spec.platform.to_s,
         "original_platform" => spec.original_platform.to_s,

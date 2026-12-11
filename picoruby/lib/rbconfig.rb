@@ -44,3 +44,5 @@ module RbConfig
     File.join(CONFIG["bindir"], CONFIG["ruby_install_name"] + CONFIG["EXEEXT"])
   end
 end
+
+CROSS_COMPILING = nil unless defined? CROSS_COMPILING

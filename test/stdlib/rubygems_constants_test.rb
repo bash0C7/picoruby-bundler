@@ -48,6 +48,7 @@ end
   "Gem::LOADED_SPECS_MUTEX" => Thread::Mutex,
   "Gem::List" => Class,
   "Gem::LoadError" => Class,
+  "Gem::Licenses" => Class,
   "Gem::MARSHAL_SPEC_DIR" => String,
   "Gem::MissingSpecError" => Class,
   "Gem::MissingSpecVersionError" => Class,

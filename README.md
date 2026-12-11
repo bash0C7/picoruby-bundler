@@ -70,4 +70,4 @@ To create a new Rails app, run `rails new <app> -m <picoruby-bundler>/examples/r
 
 ## License
 
-MIT
+MIT (`LICENSE`), except for `picoruby/lib/rubygems/specification.rb`, which is derived from `lib/rubygems/specification.rb` of [RubyGems](https://github.com/ruby/rubygems) and is under RubyGems' MIT license (`LICENSE.rubygems`).
