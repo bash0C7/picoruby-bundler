@@ -22,7 +22,7 @@ The build config needs the following.
 
 - Define `MRB_USE_REFINEMENTS` and `MRB_USE_ALL_SYMBOLS`, so that `Module#refine`, `using` and `Symbol.all_symbols` exist as in CRuby.
 
-[examples/build_config/host-bundler.rb](examples/build_config/host-bundler.rb) is a build config that loads `host-full.rb`, defines those two macros, and leaves out `picoruby-logger`, `picoruby-net-http` (and with it `picoruby-uri`) and `picoruby-drb`, so that `require "logger"`, `require "uri"` and `require "drb"` load CRuby's `logger`, `uri` and `drb` gems.
+[examples/build_config/host-bundler.rb](examples/build_config/host-bundler.rb) is a build config that loads `host-full.rb`, defines those two macros, and leaves out `picoruby-logger`, `picoruby-net-http` (and with it `picoruby-uri`) and `picoruby-drb`, so that `require "logger"`, `require "uri"` and `require "drb"` load CRuby's `logger`, `uri` and `drb` gems. It also adds the mrbgem [mrbgems/picoruby-prism-native](mrbgems/picoruby-prism-native), which defines `PrismNative`. With it, picoruby-polyfill runs the prism gem, so that `require "prism"` works. The prism gem must be the version of the Prism built into PicoRuby, `PRISM_VERSION` in `<picoruby>/mrbgems/mruby-compiler/lib/prism/include/prism/version.h`; pin it in the `Gemfile`, as `gem "prism", "<version>"`.
 
 If OpenSSL is not on the compiler's default search path, add `CFLAGS=-I<openssl>/include LDFLAGS=-L<openssl>/lib`.
 

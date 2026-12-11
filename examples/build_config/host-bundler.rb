@@ -6,4 +6,11 @@ MRuby.targets["host"].instance_eval do
   gems.delete "picoruby-logger"
   gems.delete "picoruby-net-http"
   gems.delete "picoruby-drb"
+  gems["mruby-compiler"].build_config_initializer = proc do
+    cc.defines.delete "PRISM_BUILD_MINIMAL"
+    cc.defines << "PRISM_EXCLUDE_JSON"
+    cc.defines << "PRISM_EXCLUDE_PRETTYPRINT"
+    cc.defines << "PRISM_ENCODING_EXCLUDE_FULL"
+  end
+  gem gemdir: File.expand_path("../../mrbgems/picoruby-prism-native", __dir__)
 end
