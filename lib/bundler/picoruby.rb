@@ -158,7 +158,7 @@ module Bundler
 
       setup = File.join(dir, "setup.rb")
       lock = Bundler.default_lockfile.to_s
-      generated = [setup, File.join(dir, "rbconfig.literals"), File.join(dir, "rubygems.literals"), File.join(dir, "bin", "ruby")]
+      generated = [setup, File.join(dir, "rbconfig.literals"), File.join(dir, "rubygems.literals"), File.join(dir, "bin", "ruby"), File.join(dir, "bin", "bundle")]
       generated.each { |file| checks << [File.file?(file), "#{file}: #{File.file?(file) ? "exists" : "missing"}"] }
       if File.file?(lock) && generated.all? { |file| File.file?(file) }
         generated.each { |file| checks << [File.mtime(file) > File.mtime(lock), "#{file} (#{File.mtime(file)}) newer than #{lock} (#{File.mtime(lock)})"] }
@@ -185,6 +185,19 @@ module Bundler
       ruby = File.join(dir, "bin", "ruby")
       File.write(ruby, ruby_command_source(dir))
       File.chmod(0o755, ruby)
+      bundle = File.join(dir, "bin", "bundle")
+      File.write(bundle, bundle_command_source)
+      File.chmod(0o755, bundle)
+    end
+
+    def self.bundle_command_source
+      <<~SH
+        #!/bin/sh
+        case ${1-} in
+          exec|e) shift; set -- picoruby exec "$@" ;;
+        esac
+        exec #{Shellwords.escape(RbConfig.ruby)} "$BUNDLE_BIN_PATH" "$@"
+      SH
     end
 
     def self.ruby_command_source(dir)

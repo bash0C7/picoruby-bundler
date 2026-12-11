@@ -32,7 +32,12 @@ end
 
 EXEC_CHECKS = {
   "ruby" => ["ruby", "-e", "print RUBY_ENGINE"],
-  "sh running ruby" => ["sh", "-c", "ruby -e 'print RUBY_ENGINE'"]
+  "sh running ruby" => ["sh", "-c", "ruby -e 'print RUBY_ENGINE'"],
+  "sh running bundle exec ruby" => ["sh", "-c", "bundle exec ruby -e 'print RUBY_ENGINE'"]
+}
+
+NESTED_CHECKS = {
+  "sh running bundle exec rake" => ["sh", "-c", "bundle exec rake --version"]
 }
 
 def exec_argv(command)
@@ -88,6 +93,17 @@ EXEC_CHECKS.each do |name, command|
   else
     failed << "exec #{name}"
     puts "FAIL exec #{name}: expected #{pico_engine.inspect}, got #{out.inspect} (exit #{status.exitstatus})"
+  end
+end
+
+NESTED_CHECKS.each do |name, command|
+  cruby_out, cruby_status = run_cruby(command)
+  pico_out, pico_status = run_picoruby(command)
+  if cruby_status.success? && pico_out == cruby_out && pico_status.exitstatus == cruby_status.exitstatus
+    puts "PASS nested #{name}: #{cruby_out.strip}"
+  else
+    failed << "nested #{name}"
+    puts "FAIL nested #{name}: CRuby #{cruby_out.inspect} (exit #{cruby_status.exitstatus}), PicoRuby #{pico_out.inspect} (exit #{pico_status.exitstatus})"
   end
 end
 
