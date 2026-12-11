@@ -9,7 +9,7 @@ The goal is to list every difference that must close before the gem gives the sa
 
 ## 0. Prepare
 
-- Build PicoRuby following "Requirements" in README. `<binary>` is the path of that binary.
+- Run `rake picoruby` in this repository. `<binary>` is `tmp/picoruby/build/host/bin/picoruby` of this repository.
 - Let `<dir>` be the directory holding a `Gemfile` with the gem. Add the two lines from "Installing the plugin" in README to that `Gemfile`. To try a change to picoruby-polyfill, point the gem at a local checkout with `BUNDLE_GEMFILE=<dir>/Gemfile bundle config set --local local.picoruby-polyfill <checkout>` and add `branch: "main"` to its line.
 - Run `BUNDLE_GEMFILE=<dir>/Gemfile bundle install`, which writes `<dir>/.bundle/picoruby/setup.rb`.
 

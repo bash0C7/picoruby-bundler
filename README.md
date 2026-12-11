@@ -5,28 +5,7 @@ A Bundler plugin that runs your Ruby scripts and apps, which run on CRuby, on Pi
 ## Requirements
 
 - CRuby 3.4 or later
-- A PicoRuby build for your app, as described below
-
-## Building PicoRuby
-
-Write a build config for PicoRuby (https://github.com/picoruby/picoruby) and build with it, where `<picoruby>` is a checkout of PicoRuby:
-
-```
-rake -C <picoruby> MRUBY_CONFIG=<your build config>
-```
-
-The build config needs the following.
-
-- Start from PicoRuby's `build_config/host-full.rb`. It has what picoruby-bundler uses, including the built-in gems `json`, `mbedtls` and `socket`.
-- Leave out each built-in gem that has the same name as a CRuby library your app needs. On PicoRuby, `require "<name>"` loads a built-in gem of that name before looking at your gems. A built-in gem `picoruby-<name>` or `mruby-<name>` is required as `<name>`, unless its `mrbgem.rake` sets another `require_name`. Leaving out a gem also leaves out the gems only it depends on.
-
-- Define `MRB_USE_REFINEMENTS` and `MRB_USE_ALL_SYMBOLS`, so that `Module#refine`, `using` and `Symbol.all_symbols` exist as in CRuby.
-
-[examples/build_config/host-bundler.rb](examples/build_config/host-bundler.rb) is a build config that loads `host-full.rb`, defines those two macros, and leaves out `picoruby-logger`, `picoruby-net-http` (and with it `picoruby-uri`) and `picoruby-drb`, so that `require "logger"`, `require "uri"` and `require "drb"` load CRuby's `logger`, `uri` and `drb` gems. It replaces `picoruby-regexp` with mruby's `mruby-regexp`, which accepts the escapes of CRuby's regular expressions that `picoruby-regexp` rejects. picoruby-polyfill adds the `Regexp` and `MatchData` methods and `\X` that `mruby-regexp` lacks. It also adds the mrbgem [mrbgems/picoruby-prism-native](mrbgems/picoruby-prism-native), which defines `PrismNative`. With it, picoruby-polyfill runs the prism gem, so that `require "prism"` works. The prism gem must be the version of the Prism built into PicoRuby, `PRISM_VERSION` in `<picoruby>/mrbgems/mruby-compiler/lib/prism/include/prism/version.h`; pin it in the `Gemfile`, as `gem "prism", "<version>"`.
-
-If OpenSSL is not on the compiler's default search path, add `CFLAGS=-I<openssl>/include LDFLAGS=-L<openssl>/lib`.
-
-Put the resulting `<picoruby>/bin/picoruby` on `PATH`, or set the environment variable `PICORUBY` to its path.
+- git, a C compiler and OpenSSL, to build PicoRuby
 
 ## Installing the plugin
 
@@ -38,6 +17,35 @@ gem "picoruby-polyfill", git: "https://github.com/bash0C7/picoruby-polyfill"
 ```
 
 [picoruby-polyfill](https://github.com/bash0C7/picoruby-polyfill) provides replacements for parts of CRuby's standard library and C extensions, and CRuby's core class behavior, on PicoRuby.
+
+## Building PicoRuby
+
+Run this in your app on CRuby:
+
+```
+bundle picoruby build
+```
+
+It clones PicoRuby (https://github.com/picoruby/picoruby) at the revision picoruby-bundler is tested with into `.bundle/picoruby/src` of your app, builds it with [examples/build_config/host-bundler.rb](examples/build_config/host-bundler.rb), and prints the path of the binary. Running it again builds only what changed. If OpenSSL is not on the compiler's default search path, run it with `CFLAGS=-I<openssl>/include LDFLAGS=-L<openssl>/lib`.
+
+### Using a PicoRuby of your own
+
+To use another build, write a build config for PicoRuby and build with it, where `<picoruby>` is a checkout of PicoRuby:
+
+```
+rake -C <picoruby> MRUBY_CONFIG=<your build config>
+```
+
+Put the resulting `<picoruby>/bin/picoruby` on `PATH`, or set the environment variable `PICORUBY` to its path.
+
+The build config needs the following.
+
+- Start from PicoRuby's `build_config/host-full.rb`. It has what picoruby-bundler uses, including the built-in gems `json`, `mbedtls` and `socket`.
+- Leave out each built-in gem that has the same name as a CRuby library your app needs. On PicoRuby, `require "<name>"` loads a built-in gem of that name before looking at your gems. A built-in gem `picoruby-<name>` or `mruby-<name>` is required as `<name>`, unless its `mrbgem.rake` sets another `require_name`. Leaving out a gem also leaves out the gems only it depends on.
+
+- Define `MRB_USE_REFINEMENTS` and `MRB_USE_ALL_SYMBOLS`, so that `Module#refine`, `using` and `Symbol.all_symbols` exist as in CRuby.
+
+[examples/build_config/host-bundler.rb](examples/build_config/host-bundler.rb) is a build config that loads `host-full.rb`, defines those two macros, and leaves out `picoruby-logger`, `picoruby-net-http` (and with it `picoruby-uri`) and `picoruby-drb`, so that `require "logger"`, `require "uri"` and `require "drb"` load CRuby's `logger`, `uri` and `drb` gems. It replaces `picoruby-regexp` with mruby's `mruby-regexp`, which accepts the escapes of CRuby's regular expressions that `picoruby-regexp` rejects. picoruby-polyfill adds the `Regexp` and `MatchData` methods and `\X` that `mruby-regexp` lacks. It also adds the mrbgem [mrbgems/picoruby-prism-native](mrbgems/picoruby-prism-native), which defines `PrismNative`. With it, picoruby-polyfill runs the prism gem, so that `require "prism"` works. The prism gem must be the version of the Prism built into PicoRuby, `PRISM_VERSION` in `<picoruby>/mrbgems/mruby-compiler/lib/prism/include/prism/version.h`; pin it in the `Gemfile`, as `gem "prism", "<version>"`.
 
 ## Usage
 
@@ -59,13 +67,13 @@ Gems with C extensions run only when PicoRuby or picoruby-polyfill has a replace
 | Rack app (Sinatra and others) | `gem "rackup"` in the `Gemfile` | `bundle picoruby exec rackup config.ru` |
 | Rails | `config.action_view.erb_implementation = :erubi` in `config/application.rb` | `bundle picoruby exec bin/rails server` |
 
-To create a new Rails app, run `rails new <app> -m <picoruby-bundler>/examples/rails/template.rb`. The app's `Gemfile` has the lines from "Installing the plugin", `config/application.rb` has the setting in the table, and `bin/rails server` starts the server on PicoRuby.
+To create a new Rails app, run `rails new <app> -m <picoruby-bundler>/examples/rails/template.rb`, then `bundle picoruby build` in the app. The app's `Gemfile` has the lines from "Installing the plugin", `config/application.rb` has the setting in the table, and `bin/rails server` starts the server on PicoRuby through `bundle picoruby exec`.
 
 ## Environment variables
 
 | Name | Meaning |
 | --- | --- |
-| `PICORUBY` | Path of the PicoRuby binary to use. Defaults to `picoruby` on `PATH` |
+| `PICORUBY` | Path of the PicoRuby binary to use. Defaults to the binary `bundle picoruby build` made, then to `picoruby` on `PATH` |
 | `PICORUBY_HEAP_SIZE` | PicoRuby's heap size in KB. Defaults to `131072` |
 
 ## License

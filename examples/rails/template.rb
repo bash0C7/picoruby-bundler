@@ -5,8 +5,8 @@ inject_into_file "config/application.rb", "    config.action_view.erb_implementa
 inject_into_file "bin/rails", after: /^APP_PATH = .*\n/ do
   <<~RUBY
     if RUBY_ENGINE == "ruby" && %w[server s].include?(ARGV.first)
-      ENV["PICORUBY_HEAP_SIZE"] ||= "131072"
-      exec(ENV.fetch("PICORUBY", "picoruby"), "-r", File.expand_path("../.bundle/picoruby/setup.rb", __dir__), __FILE__, *ARGV)
+      ENV["BUNDLE_GEMFILE"] ||= File.expand_path("../Gemfile", __dir__)
+      exec("bundle", "picoruby", "exec", File.expand_path(__FILE__), *ARGV)
     end
   RUBY
 end

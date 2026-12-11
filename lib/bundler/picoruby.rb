@@ -9,6 +9,10 @@ module Bundler
   module Picoruby
     LIB = File.expand_path("../../picoruby/lib", __dir__)
     BIN = File.expand_path("../../picoruby/bin", __dir__)
+    BUILD_CONFIG = File.expand_path("../../examples/build_config/host-bundler.rb", __dir__)
+    PICORUBY_REPOSITORY = "https://github.com/picoruby/picoruby.git".freeze
+    PICORUBY_REVISION = "e250ce75ae8c32b7e3441fc5f61402ae2db34b31".freeze
+    PICORUBY_SUBMODULES = %w[mrbgems/picoruby-mruby/lib/mruby mrbgems/mruby-compiler mrbgems/mruby-bin-mrbc mrbgems/picoruby-machine/lib/estalloc].freeze
     STDLIB_KEYS = %w[sitelibdir sitearchdir sitedir vendorlibdir vendorarchdir vendordir rubylibdir rubyarchdir].freeze
     FEATURES = %w[rubygems].freeze
     DEFAULT_HEAP_SIZE = "131072".freeze
@@ -17,6 +21,7 @@ module Bundler
     FULL_SPEC_READERS = %w[post_install_message requirements rdoc_options extra_rdoc_files autorequire rubygems_version specification_version].freeze
     USAGE = <<~TEXT.freeze
       usage: bundle picoruby exec <script|command> [args]
+             bundle picoruby build
              bundle picoruby polyfills
              bundle picoruby doctor
     TEXT
@@ -59,8 +64,36 @@ module Bundler
       File.join(Bundler.root.to_s, ".bundle", "picoruby")
     end
 
+    def self.source_dir
+      File.join(dir, "src")
+    end
+
+    def self.built_binary(source)
+      File.join(source, "build", "host", "bin", "picoruby")
+    end
+
     def self.binary
-      Bundler.which(ENV.fetch("PICORUBY", "picoruby"))
+      built = built_binary(source_dir)
+      Bundler.which(ENV["PICORUBY"] || (File.executable?(built) ? built : "picoruby"))
+    end
+
+    def self.build(source)
+      unless File.directory?(File.join(source, ".git"))
+        FileUtils.mkdir_p(File.dirname(source))
+        return false unless system("git", "clone", "--quiet", "--filter=blob:none", "--no-checkout", PICORUBY_REPOSITORY, source)
+      end
+      unless system("git", "-C", source, "cat-file", "-e", "#{PICORUBY_REVISION}^{commit}", err: File::NULL)
+        return false unless system("git", "-C", source, "fetch", "--quiet", "origin")
+      end
+      system("git", "-C", source, "checkout", "--quiet", PICORUBY_REVISION) &&
+        system("git", "-C", source, "submodule", "update", "--init", "--recursive", "--depth", "1", "--", *PICORUBY_SUBMODULES) &&
+        Bundler.with_unbundled_env { system(RbConfig.ruby, "-S", "rake", "-C", source, "MRUBY_CONFIG=#{BUILD_CONFIG}") }
+    end
+
+    def self.build_command
+      return fail_with("picoruby: build of PicoRuby #{PICORUBY_REVISION} failed", 1) unless build(source_dir)
+      puts built_binary(source_dir)
+      0
     end
 
     def self.run(args)
@@ -68,6 +101,7 @@ module Bundler
       status =
         case subcommand
         when "exec" then exec_script(rest)
+        when "build" then build_command
         when "polyfills" then polyfills
         when "doctor" then doctor
         when "--help" then puts(USAGE) || 0
@@ -83,7 +117,7 @@ module Bundler
       return fail_with("bundler: exec needs a command to run", 128) if cmd.nil?
       SharedHelpers.set_bundle_environment
       binary = self.binary
-      return fail_with("picoruby: binary not found (set PICORUBY or put picoruby on PATH)", 127) if binary.nil?
+      return fail_with("picoruby: binary not found (run bundle picoruby build, set PICORUBY or put picoruby on PATH)", 127) if binary.nil?
       setup = File.join(dir, "setup.rb")
       return fail_with("picoruby: #{setup} not found (run bundle install)", 127) unless File.file?(setup)
       ENV["PICORUBY_HEAP_SIZE"] ||= DEFAULT_HEAP_SIZE
@@ -148,7 +182,7 @@ module Bundler
       checks = []
       binary = self.binary
       if binary.nil?
-        checks << [false, "picoruby binary: not found (PICORUBY=#{ENV["PICORUBY"].inspect}, PATH lookup of picoruby)"]
+        checks << [false, "picoruby binary: not found (PICORUBY=#{ENV["PICORUBY"].inspect}, #{built_binary(source_dir)} from bundle picoruby build, PATH lookup of picoruby)"]
       else
         out, status = Open3.capture2e(binary, "-e", "puts RUBY_DESCRIPTION")
         checks << [status.success? && out.start_with?("picoruby"), "picoruby binary: #{binary} RUBY_DESCRIPTION=#{out.strip.inspect}"]
@@ -234,7 +268,12 @@ module Bundler
           n=$((n - 1))
         done
         export PICORUBY_RUBY_INCLUDES PICORUBY_RUBY_FEATURES PICORUBY_RUBY_VERBOSE
-        exec "${PICORUBY:-picoruby}" -r #{Shellwords.escape(setup)} -r #{Shellwords.escape(command)} "$@"
+        picoruby=${PICORUBY:-}
+        if [ -z "$picoruby" ]; then
+          picoruby=#{Shellwords.escape(built_binary(File.join(dir, "src")))}
+          [ -x "$picoruby" ] || picoruby=picoruby
+        fi
+        exec "$picoruby" -r #{Shellwords.escape(setup)} -r #{Shellwords.escape(command)} "$@"
       SH
     end
 

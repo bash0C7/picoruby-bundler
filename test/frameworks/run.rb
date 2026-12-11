@@ -1,8 +1,12 @@
+require "fileutils"
 require "open3"
 
 DIR = __dir__
 ENV_BASE = { "BUNDLE_GEMFILE" => File.join(DIR, "Gemfile") }
 NOFILE = [256, Process.getrlimit(:NOFILE)[1]]
+SEARCH_PATH = ENV["PATH"].split(File::PATH_SEPARATOR)
+PICO_BINARY = File.expand_path(ENV.fetch("PICORUBY") { SEARCH_PATH.map { |dir| File.join(dir, "picoruby") }.find { |path| File.executable?(path) } })
+BUILT_BINARY = File.join(DIR, ".bundle/picoruby/src/build/host/bin/picoruby")
 
 FRAMEWORKS = {
   "minitest" => {
@@ -38,6 +42,11 @@ EXEC_CHECKS = {
 
 NESTED_CHECKS = {
   "sh running bundle exec rake" => ["sh", "-c", "bundle exec rake --version"]
+}
+
+BUILT_CHECKS = {
+  "bundle picoruby exec" => ["bundle", "picoruby", "exec", "ruby", "-e", "print RUBY_ENGINE"],
+  "bin/ruby" => [File.join(DIR, ".bundle/picoruby/bin/ruby"), "-e", "print RUBY_ENGINE"]
 }
 
 def exec_argv(command)
@@ -85,7 +94,7 @@ names.each do |name|
   end
 end
 
-pico_engine = Open3.capture2e(ENV.fetch("PICORUBY", "picoruby"), "-e", "print RUBY_ENGINE").first
+pico_engine = Open3.capture2e(PICO_BINARY, "-e", "print RUBY_ENGINE").first
 EXEC_CHECKS.each do |name, command|
   out, status = run_picoruby(command)
   if status.success? && out == pico_engine
@@ -104,6 +113,19 @@ NESTED_CHECKS.each do |name, command|
   else
     failed << "nested #{name}"
     puts "FAIL nested #{name}: CRuby #{cruby_out.inspect} (exit #{cruby_status.exitstatus}), PicoRuby #{pico_out.inspect} (exit #{pico_status.exitstatus})"
+  end
+end
+
+FileUtils.mkdir_p(File.dirname(BUILT_BINARY))
+FileUtils.ln_sf(PICO_BINARY, BUILT_BINARY)
+built_env = ENV_BASE.merge("PICORUBY" => nil, "PATH" => SEARCH_PATH.reject { |dir| File.executable?(File.join(dir, "picoruby")) }.join(File::PATH_SEPARATOR))
+BUILT_CHECKS.each do |name, command|
+  out, status = Open3.capture2e(built_env, *command, chdir: DIR, rlimit_nofile: NOFILE)
+  if status.success? && out == pico_engine
+    puts "PASS built #{name}: #{out}"
+  else
+    failed << "built #{name}"
+    puts "FAIL built #{name}: expected #{pico_engine.inspect}, got #{out.inspect} (exit #{status.exitstatus})"
   end
 end
 
