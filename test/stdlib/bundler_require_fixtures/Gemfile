@@ -24,3 +24,7 @@ group :native do
   gem "bigdecimal"
   gem "date"
 end
+
+group :drb do
+  gem "drb"
+end
