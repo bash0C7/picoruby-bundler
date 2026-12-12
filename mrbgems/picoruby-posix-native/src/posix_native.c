@@ -1,8 +1,10 @@
 #include <errno.h>
 #include <fcntl.h>
+#include <pthread.h>
 #include <stdio.h>
 #include <string.h>
 #include <sys/stat.h>
+#include <sys/time.h>
 #include <sys/types.h>
 #include <sys/wait.h>
 #include <unistd.h>
@@ -303,9 +305,38 @@ open_flags(mrb_state *mrb)
   return flags;
 }
 
+static struct itimerval tick_timer;
+
+static void
+fork_prepare(void)
+{
+  getitimer(ITIMER_REAL, &tick_timer);
+}
+
+static mrb_value
+posix_native_stop_tick(mrb_state *mrb, mrb_value self)
+{
+  struct itimerval off = {{0, 0}, {0, 0}};
+  getitimer(ITIMER_REAL, &tick_timer);
+  setitimer(ITIMER_REAL, &off, NULL);
+  return mrb_nil_value();
+}
+
+static mrb_value
+posix_native_resume_tick(mrb_state *mrb, mrb_value self)
+{
+  setitimer(ITIMER_REAL, &tick_timer, NULL);
+  return mrb_nil_value();
+}
+
 void
 mrb_picoruby_posix_native_gem_init(mrb_state *mrb)
 {
+  static int atfork_registered = 0;
+  if (!atfork_registered) {
+    pthread_atfork(fork_prepare, NULL, NULL);
+    atfork_registered = 1;
+  }
   struct RClass *module = mrb_define_module(mrb, "PosixNative");
   mrb_define_module_function(mrb, module, "stat", posix_native_stat, MRB_ARGS_REQ(1));
   mrb_define_module_function(mrb, module, "lstat", posix_native_lstat, MRB_ARGS_REQ(1));
@@ -318,6 +349,8 @@ mrb_picoruby_posix_native_gem_init(mrb_state *mrb)
   mrb_define_module_function(mrb, module, "getpgrp", posix_native_getpgrp, MRB_ARGS_NONE());
   mrb_define_module_function(mrb, module, "getgroups", posix_native_getgroups, MRB_ARGS_NONE());
   mrb_define_module_function(mrb, module, "spawn", posix_native_spawn, MRB_ARGS_REQ(5));
+  mrb_define_module_function(mrb, module, "stop_tick", posix_native_stop_tick, MRB_ARGS_NONE());
+  mrb_define_module_function(mrb, module, "resume_tick", posix_native_resume_tick, MRB_ARGS_NONE());
   mrb_define_const(mrb, module, "OPEN_FLAGS", open_flags(mrb));
   mrb_define_const(mrb, module, "F_GETFL", mrb_fixnum_value(F_GETFL));
   mrb_define_const(mrb, module, "F_SETFL", mrb_fixnum_value(F_SETFL));

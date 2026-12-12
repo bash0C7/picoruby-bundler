@@ -56,6 +56,10 @@ The socket library of the build is `mruby-socket`, from the same directory, in p
 | `setpgid(pid, pgid)`, `getpgid(pid)`, `getpgrp` | `setpgid`, `getpgid`, `getpgrp` | Integer |
 | `getgroups` | `getgroups` | Array of Integer |
 | `spawn(command, in, out, err, pgroup)` | `fork`, then in the child `setpgid(0, pgroup)` when `pgroup` is not `nil`, `dup2` of the three descriptors, closing the rest from 3, and `execl("/bin/sh", "sh", "-c", command)`, as `mrb_hal_io_spawn_process` of `mruby-io` does | Integer pid. A failed `setpgid` in the child reaches the parent through a close-on-exec pipe and is raised there |
+| `stop_tick` | `getitimer` and `setitimer` of `ITIMER_REAL`: keeps the interval timer that drives the scheduler tick and stops it | `nil` |
+| `resume_tick` | `setitimer` of `ITIMER_REAL` with the timer `stop_tick` kept, or the one the process had when it last forked | `nil` |
+
+The interval timer of `ITIMER_REAL` stays through `execve` and is cleared in the child of `fork`. picoruby-polyfill calls `stop_tick` before `exec`, so that the program run does not get `SIGALRM`, and `resume_tick` in the child of `fork` and `IO.popen("-")`, so that `sleep` returns there. `picoruby-posix-native` keeps the parent's timer with `pthread_atfork`.
 
 Its constants are `OPEN_FLAGS`, a Hash from each name of `MRB_O_*` whose `O_*` the platform defines, and `BINARY` and `SHARE_DELETE`, to the pair of the platform's value (0 for `BINARY` and `SHARE_DELETE` where the platform lacks them) and the `MRB_O_*` value; `F_GETFL` and `F_SETFL`; and `SEEK_DATA`, `SEEK_HOLE` and `EHWPOISON` where the platform defines them.
 
