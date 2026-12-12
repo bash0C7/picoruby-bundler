@@ -1,0 +1,40 @@
+require_relative "check"
+require "socket"
+
+check("BasicSocket is a subclass of IO", IO) { BasicSocket.superclass }
+check("IPSocket is a subclass of BasicSocket", BasicSocket) { IPSocket.superclass }
+check("TCPSocket is a subclass of IPSocket", IPSocket) { TCPSocket.superclass }
+check("UDPSocket is a subclass of IPSocket", IPSocket) { UDPSocket.superclass }
+check("TCPServer is a subclass of TCPSocket", TCPSocket) { TCPServer.superclass }
+check("Socket is a subclass of BasicSocket", BasicSocket) { Socket.superclass }
+check("TCPSocket reopened with IPSocket", :reopened) do
+  class TCPSocket < IPSocket; end
+  :reopened
+end
+check("IPSocket.getaddress of a numeric address", "127.0.0.1") { IPSocket.getaddress("127.0.0.1") }
+
+server = TCPServer.new("127.0.0.1", 0)
+port = server.addr[1]
+check("TCPServer is an IO", true) { server.is_a?(IO) }
+check("IO.select of a TCPServer without a client", nil) { IO.select([server], nil, nil, 0) }
+check("TCPServer#accept after TCPSocket.new", ["ping\n", "pong"]) do
+  client = TCPSocket.new("127.0.0.1", port)
+  peer = server.accept
+  client.write("ping\n")
+  line = peer.gets
+  peer.write("pong")
+  peer.close
+  reply = client.read
+  client.close
+  [line, reply]
+end
+check("IO.select of a TCPServer with a client", true) do
+  client = TCPSocket.new("127.0.0.1", port)
+  ready = IO.select([server], nil, nil, 5)
+  server.accept.close
+  client.close
+  ready[0].include?(server)
+end
+server.close
+
+check_finish

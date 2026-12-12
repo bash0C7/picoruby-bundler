@@ -8,6 +8,11 @@ MRuby.targets["host"].instance_eval do
   gems.delete "picoruby-drb"
   gems.delete "picoruby-regexp"
   gem gemdir: "#{MRUBY_ROOT}/mrbgems/picoruby-mruby/lib/mruby/mrbgems/mruby-regexp"
+  gems.delete "picoruby-net-ntp"
+  gems.delete "picoruby-net-websocket"
+  gems.delete "picoruby-net-mqtt"
+  gem core: "picoruby-mbedtls"
+  gem gemdir: "#{MRUBY_ROOT}/mrbgems/picoruby-mruby/lib/mruby/mrbgems/mruby-socket"
   gems["mruby-compiler"].build_config_initializer = proc do
     cc.defines.delete "PRISM_BUILD_MINIMAL"
     cc.defines << "PRISM_EXCLUDE_JSON"
