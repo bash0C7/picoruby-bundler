@@ -15,4 +15,5 @@ MRuby.targets["host"].instance_eval do
     cc.defines << "PRISM_ENCODING_EXCLUDE_FULL"
   end
   gem gemdir: File.expand_path("../../mrbgems/picoruby-prism-native", __dir__)
+  gem gemdir: File.expand_path("../../mrbgems/picoruby-posix-native", __dir__)
 end

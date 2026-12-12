@@ -1,0 +1,338 @@
+#include <errno.h>
+#include <fcntl.h>
+#include <stdio.h>
+#include <string.h>
+#include <sys/stat.h>
+#include <sys/types.h>
+#include <sys/wait.h>
+#include <unistd.h>
+#ifdef __linux__
+#include <sys/syscall.h>
+#include <sys/sysmacros.h>
+#endif
+
+#include <mruby.h>
+#include <mruby/array.h>
+#include <mruby/data.h>
+#include <mruby/error.h>
+#include <mruby/hash.h>
+#include <mruby/io.h>
+#include <mruby/string.h>
+
+extern struct mrb_data_type mrb_io_type;
+
+#if defined(__APPLE__)
+#define ST_ATIM(st) ((st)->st_atimespec)
+#define ST_MTIM(st) ((st)->st_mtimespec)
+#define ST_CTIM(st) ((st)->st_ctimespec)
+#else
+#define ST_ATIM(st) ((st)->st_atim)
+#define ST_MTIM(st) ((st)->st_mtim)
+#define ST_CTIM(st) ((st)->st_ctim)
+#endif
+
+static mrb_value
+stat_values(mrb_state *mrb, struct stat *st)
+{
+  mrb_value values[22];
+  values[0] = mrb_int_value(mrb, (mrb_int)st->st_dev);
+  values[1] = mrb_int_value(mrb, (mrb_int)st->st_ino);
+  values[2] = mrb_int_value(mrb, (mrb_int)st->st_mode);
+  values[3] = mrb_int_value(mrb, (mrb_int)st->st_nlink);
+  values[4] = mrb_int_value(mrb, (mrb_int)st->st_uid);
+  values[5] = mrb_int_value(mrb, (mrb_int)st->st_gid);
+  values[6] = mrb_int_value(mrb, (mrb_int)st->st_rdev);
+  values[7] = mrb_int_value(mrb, (mrb_int)st->st_size);
+  values[8] = mrb_int_value(mrb, (mrb_int)st->st_blksize);
+  values[9] = mrb_int_value(mrb, (mrb_int)st->st_blocks);
+  values[10] = mrb_int_value(mrb, (mrb_int)ST_ATIM(st).tv_sec);
+  values[11] = mrb_int_value(mrb, (mrb_int)ST_ATIM(st).tv_nsec);
+  values[12] = mrb_int_value(mrb, (mrb_int)ST_MTIM(st).tv_sec);
+  values[13] = mrb_int_value(mrb, (mrb_int)ST_MTIM(st).tv_nsec);
+  values[14] = mrb_int_value(mrb, (mrb_int)ST_CTIM(st).tv_sec);
+  values[15] = mrb_int_value(mrb, (mrb_int)ST_CTIM(st).tv_nsec);
+#if defined(__APPLE__)
+  values[16] = mrb_int_value(mrb, (mrb_int)st->st_birthtimespec.tv_sec);
+  values[17] = mrb_int_value(mrb, (mrb_int)st->st_birthtimespec.tv_nsec);
+#else
+  values[16] = mrb_nil_value();
+  values[17] = mrb_nil_value();
+#endif
+  values[18] = mrb_int_value(mrb, (mrb_int)major(st->st_dev));
+  values[19] = mrb_int_value(mrb, (mrb_int)minor(st->st_dev));
+  values[20] = mrb_int_value(mrb, (mrb_int)major(st->st_rdev));
+  values[21] = mrb_int_value(mrb, (mrb_int)minor(st->st_rdev));
+  return mrb_ary_new_from_values(mrb, 22, values);
+}
+
+static mrb_value
+posix_native_stat(mrb_state *mrb, mrb_value self)
+{
+  const char *path;
+  struct stat st;
+  mrb_get_args(mrb, "z", &path);
+  if (stat(path, &st) == -1) mrb_sys_fail(mrb, path);
+  return stat_values(mrb, &st);
+}
+
+static mrb_value
+posix_native_lstat(mrb_state *mrb, mrb_value self)
+{
+  const char *path;
+  struct stat st;
+  mrb_get_args(mrb, "z", &path);
+  if (lstat(path, &st) == -1) mrb_sys_fail(mrb, path);
+  return stat_values(mrb, &st);
+}
+
+static mrb_value
+posix_native_fstat(mrb_state *mrb, mrb_value self)
+{
+  mrb_int fd;
+  struct stat st;
+  mrb_get_args(mrb, "i", &fd);
+  if (fstat((int)fd, &st) == -1) mrb_sys_fail(mrb, NULL);
+  return stat_values(mrb, &st);
+}
+
+static mrb_value
+posix_native_fcntl(mrb_state *mrb, mrb_value self)
+{
+  mrb_int fd, cmd, arg;
+  mrb_get_args(mrb, "iii", &fd, &cmd, &arg);
+  int result = fcntl((int)fd, (int)cmd, (int)arg);
+  if (result == -1) mrb_sys_fail(mrb, NULL);
+  return mrb_int_value(mrb, result);
+}
+
+static mrb_value
+posix_native_lseek(mrb_state *mrb, mrb_value self)
+{
+  mrb_int fd, offset, whence;
+  mrb_get_args(mrb, "iii", &fd, &offset, &whence);
+  off_t result = lseek((int)fd, (off_t)offset, (int)whence);
+  if (result == -1) mrb_sys_fail(mrb, NULL);
+  return mrb_int_value(mrb, (mrb_int)result);
+}
+
+static mrb_value
+posix_native_read_pending(mrb_state *mrb, mrb_value self)
+{
+  mrb_value io;
+  mrb_get_args(mrb, "o", &io);
+  struct mrb_io *fptr = (struct mrb_io *)mrb_data_get_ptr(mrb, io, &mrb_io_type);
+  if (fptr == NULL || fptr->buf == NULL) return mrb_fixnum_value(0);
+  return mrb_fixnum_value(fptr->buf->len);
+}
+
+static mrb_value
+posix_native_setpgid(mrb_state *mrb, mrb_value self)
+{
+  mrb_int pid, pgid;
+  mrb_get_args(mrb, "ii", &pid, &pgid);
+  if (setpgid((pid_t)pid, (pid_t)pgid) == -1) mrb_sys_fail(mrb, NULL);
+  return mrb_fixnum_value(0);
+}
+
+static mrb_value
+posix_native_getpgid(mrb_state *mrb, mrb_value self)
+{
+  mrb_int pid;
+  mrb_get_args(mrb, "i", &pid);
+  pid_t result = getpgid((pid_t)pid);
+  if (result == -1) mrb_sys_fail(mrb, NULL);
+  return mrb_int_value(mrb, (mrb_int)result);
+}
+
+static mrb_value
+posix_native_getpgrp(mrb_state *mrb, mrb_value self)
+{
+  return mrb_int_value(mrb, (mrb_int)getpgrp());
+}
+
+static mrb_value
+posix_native_getgroups(mrb_state *mrb, mrb_value self)
+{
+  int count = getgroups(0, NULL);
+  if (count == -1) mrb_sys_fail(mrb, NULL);
+  mrb_value result = mrb_ary_new_capa(mrb, count);
+  if (count == 0) return result;
+  gid_t *groups = (gid_t *)mrb_malloc(mrb, sizeof(gid_t) * count);
+  count = getgroups(count, groups);
+  if (count == -1) {
+    mrb_free(mrb, groups);
+    mrb_sys_fail(mrb, NULL);
+  }
+  for (int i = 0; i < count; i++) {
+    mrb_ary_push(mrb, result, mrb_int_value(mrb, (mrb_int)groups[i]));
+  }
+  mrb_free(mrb, groups);
+  return result;
+}
+
+static void
+close_from(int lowfd)
+{
+#if defined(__linux__) && defined(SYS_close_range)
+  if (syscall(SYS_close_range, (unsigned int)lowfd, ~0U, 0) == 0) return;
+#endif
+  int max_fd = (int)sysconf(_SC_OPEN_MAX);
+  if (max_fd == -1) max_fd = 1024;
+  for (int i = lowfd; i < max_fd; i++) {
+    close(i);
+  }
+}
+
+static mrb_value
+posix_native_spawn(mrb_state *mrb, mrb_value self)
+{
+  const char *cmd;
+  mrb_int in, out, err;
+  mrb_value pgroup;
+  mrb_get_args(mrb, "ziiio", &cmd, &in, &out, &err, &pgroup);
+  mrb_bool set_pgroup = !mrb_nil_p(pgroup);
+  pid_t pgid = set_pgroup ? (pid_t)mrb_as_int(mrb, pgroup) : 0;
+  while (*cmd == ' ' || *cmd == '\t' || *cmd == '\n') cmd++;
+  if (!*cmd) {
+    errno = ENOENT;
+    mrb_sys_fail(mrb, NULL);
+  }
+  int report[2];
+  if (pipe(report) == -1) mrb_sys_fail(mrb, "pipe");
+  fcntl(report[0], F_SETFD, FD_CLOEXEC);
+  fcntl(report[1], F_SETFD, FD_CLOEXEC);
+  pid_t pid = fork();
+  if (pid == -1) {
+    int saved = errno;
+    close(report[0]);
+    close(report[1]);
+    errno = saved;
+    mrb_sys_fail(mrb, "fork");
+  }
+  if (pid == 0) {
+    close(report[0]);
+    if (set_pgroup && setpgid(0, pgid) == -1) {
+      int failure = errno;
+      write(report[1], &failure, sizeof(failure));
+      _exit(127);
+    }
+    close(report[1]);
+    if (in != -1) {
+      dup2((int)in, STDIN_FILENO);
+      if (in > 2) close((int)in);
+    }
+    if (out != -1) {
+      dup2((int)out, STDOUT_FILENO);
+      if (out > 2) close((int)out);
+    }
+    if (err != -1) {
+      dup2((int)err, STDERR_FILENO);
+      if (err > 2) close((int)err);
+    }
+    close_from(3);
+    execl("/bin/sh", "sh", "-c", cmd, (char *)NULL);
+    _exit(127);
+  }
+  close(report[1]);
+  int failure = 0;
+  ssize_t got = read(report[0], &failure, sizeof(failure));
+  close(report[0]);
+  if (got == (ssize_t)sizeof(failure)) {
+    waitpid(pid, NULL, 0);
+    errno = failure;
+    mrb_sys_fail(mrb, "setpgid");
+  }
+  return mrb_int_value(mrb, (mrb_int)pid);
+}
+
+static void
+set_flag(mrb_state *mrb, mrb_value flags, const char *name, mrb_int platform, mrb_int mruby)
+{
+  mrb_value pair = mrb_assoc_new(mrb, mrb_int_value(mrb, platform), mrb_int_value(mrb, mruby));
+  mrb_hash_set(mrb, flags, mrb_symbol_value(mrb_intern_cstr(mrb, name)), pair);
+}
+
+static mrb_value
+open_flags(mrb_state *mrb)
+{
+  mrb_value flags = mrb_hash_new(mrb);
+  set_flag(mrb, flags, "RDONLY", O_RDONLY, MRB_O_RDONLY);
+  set_flag(mrb, flags, "WRONLY", O_WRONLY, MRB_O_WRONLY);
+  set_flag(mrb, flags, "RDWR", O_RDWR, MRB_O_RDWR);
+  set_flag(mrb, flags, "APPEND", O_APPEND, MRB_O_APPEND);
+  set_flag(mrb, flags, "CREAT", O_CREAT, MRB_O_CREAT);
+  set_flag(mrb, flags, "EXCL", O_EXCL, MRB_O_EXCL);
+  set_flag(mrb, flags, "TRUNC", O_TRUNC, MRB_O_TRUNC);
+#ifdef O_NONBLOCK
+  set_flag(mrb, flags, "NONBLOCK", O_NONBLOCK, MRB_O_NONBLOCK);
+#endif
+#ifdef O_NOCTTY
+  set_flag(mrb, flags, "NOCTTY", O_NOCTTY, MRB_O_NOCTTY);
+#endif
+#ifdef O_BINARY
+  set_flag(mrb, flags, "BINARY", O_BINARY, MRB_O_BINARY);
+#else
+  set_flag(mrb, flags, "BINARY", 0, MRB_O_BINARY);
+#endif
+#ifdef O_SHARE_DELETE
+  set_flag(mrb, flags, "SHARE_DELETE", O_SHARE_DELETE, MRB_O_SHARE_DELETE);
+#else
+  set_flag(mrb, flags, "SHARE_DELETE", 0, MRB_O_SHARE_DELETE);
+#endif
+#ifdef O_SYNC
+  set_flag(mrb, flags, "SYNC", O_SYNC, MRB_O_SYNC);
+#endif
+#ifdef O_DSYNC
+  set_flag(mrb, flags, "DSYNC", O_DSYNC, MRB_O_DSYNC);
+#endif
+#ifdef O_RSYNC
+  set_flag(mrb, flags, "RSYNC", O_RSYNC, MRB_O_RSYNC);
+#endif
+#ifdef O_NOFOLLOW
+  set_flag(mrb, flags, "NOFOLLOW", O_NOFOLLOW, MRB_O_NOFOLLOW);
+#endif
+#ifdef O_NOATIME
+  set_flag(mrb, flags, "NOATIME", O_NOATIME, MRB_O_NOATIME);
+#endif
+#ifdef O_DIRECT
+  set_flag(mrb, flags, "DIRECT", O_DIRECT, MRB_O_DIRECT);
+#endif
+#ifdef O_TMPFILE
+  set_flag(mrb, flags, "TMPFILE", O_TMPFILE, MRB_O_TMPFILE);
+#endif
+  return flags;
+}
+
+void
+mrb_picoruby_posix_native_gem_init(mrb_state *mrb)
+{
+  struct RClass *module = mrb_define_module(mrb, "PosixNative");
+  mrb_define_module_function(mrb, module, "stat", posix_native_stat, MRB_ARGS_REQ(1));
+  mrb_define_module_function(mrb, module, "lstat", posix_native_lstat, MRB_ARGS_REQ(1));
+  mrb_define_module_function(mrb, module, "fstat", posix_native_fstat, MRB_ARGS_REQ(1));
+  mrb_define_module_function(mrb, module, "fcntl", posix_native_fcntl, MRB_ARGS_REQ(3));
+  mrb_define_module_function(mrb, module, "lseek", posix_native_lseek, MRB_ARGS_REQ(3));
+  mrb_define_module_function(mrb, module, "read_pending", posix_native_read_pending, MRB_ARGS_REQ(1));
+  mrb_define_module_function(mrb, module, "setpgid", posix_native_setpgid, MRB_ARGS_REQ(2));
+  mrb_define_module_function(mrb, module, "getpgid", posix_native_getpgid, MRB_ARGS_REQ(1));
+  mrb_define_module_function(mrb, module, "getpgrp", posix_native_getpgrp, MRB_ARGS_NONE());
+  mrb_define_module_function(mrb, module, "getgroups", posix_native_getgroups, MRB_ARGS_NONE());
+  mrb_define_module_function(mrb, module, "spawn", posix_native_spawn, MRB_ARGS_REQ(5));
+  mrb_define_const(mrb, module, "OPEN_FLAGS", open_flags(mrb));
+  mrb_define_const(mrb, module, "F_GETFL", mrb_fixnum_value(F_GETFL));
+  mrb_define_const(mrb, module, "F_SETFL", mrb_fixnum_value(F_SETFL));
+#ifdef SEEK_DATA
+  mrb_define_const(mrb, module, "SEEK_DATA", mrb_fixnum_value(SEEK_DATA));
+#endif
+#ifdef SEEK_HOLE
+  mrb_define_const(mrb, module, "SEEK_HOLE", mrb_fixnum_value(SEEK_HOLE));
+#endif
+#ifdef EHWPOISON
+  mrb_define_const(mrb, module, "EHWPOISON", mrb_fixnum_value(EHWPOISON));
+#endif
+}
+
+void
+mrb_picoruby_posix_native_gem_final(mrb_state *mrb)
+{
+}

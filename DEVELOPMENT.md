@@ -11,8 +11,9 @@ This repository is the Bundler plugin gem `bundler-picoruby`. The gem ships `plu
 | `plugins.rb`, `lib/bundler/picoruby.rb` | CRuby | Yes | Writes `.bundle/picoruby/setup.rb`, `rbconfig.literals`, `rubygems.literals`, `bin/ruby` and `bin/bundle` on every `bundle install`. Provides the `bundle picoruby` subcommands |
 | `picoruby/lib` | PicoRuby | Yes | `bundler/setup`, `rubygems` and `rbconfig` for PicoRuby, and the Rack handler `rackup/handler/picoruby`. File names match CRuby's feature names |
 | `picoruby/bin/ruby.rb` | PicoRuby | Yes | The `ruby` command for processes that a program on PicoRuby starts. Reads CRuby's `-w`, `-W`, `-W0`, `-W1`, `-W2`, `-I`, `-r`, `-e` and `--`, then loads the script by its absolute path, which is also `$0` |
-| `examples/build_config/host-bundler.rb` | PicoRuby build | Yes | The build config of `bundle picoruby build`. Loads PicoRuby's `build_config/host-full.rb`, removes `picoruby-logger`, `picoruby-net-http`, `picoruby-drb` and `picoruby-regexp`, adds `mruby-regexp`, builds the serialization functions of the Prism in `mruby-compiler`, and adds `picoruby-prism-native` |
+| `examples/build_config/host-bundler.rb` | PicoRuby build | Yes | The build config of `bundle picoruby build`. Loads PicoRuby's `build_config/host-full.rb`, removes `picoruby-logger`, `picoruby-net-http`, `picoruby-drb` and `picoruby-regexp`, adds `mruby-regexp`, builds the serialization functions of the Prism in `mruby-compiler`, and adds `picoruby-prism-native` and `picoruby-posix-native` |
 | `mrbgems/picoruby-prism-native` | PicoRuby build | Yes | The mrbgem that defines `PrismNative` |
+| `mrbgems/picoruby-posix-native` | PicoRuby build | Yes | The mrbgem that defines `PosixNative` |
 | `examples/rails` | CRuby | No | An example Rails app template |
 | `test` | CRuby and PicoRuby | No | Runs the same code on CRuby and PicoRuby and compares the results |
 | `tools` | CRuby | No | Development scripts |
@@ -41,6 +42,20 @@ The regular expression engine of the build is `mruby-regexp`, the gem under `<pi
 | `string_query(kind, string, encoding_name)` | `pm_string_query_local`, `pm_string_query_constant`, `pm_string_query_method_name` or `pm_string_query_keyword`, for `kind` `:local`, `:constant`, `:method_name` or `:keyword` | `pm_string_query_t` as Integer: -1, 0 or 1 |
 
 `options` is the String that `Prism.dump_options` of the gem builds, and `format` is the value of `pm_errors_format_type_t`. The Prism takes memory from `global_mrb` of `mruby-compiler`, so each function sets it to the calling `mrb_state` for the call and restores it afterwards. The Strings it returns are as the buffers hold them, and the caller sets their encoding. Prism's nesting depth limit in this build is the `PRISM_DEPTH_MAXIMUM` of `mruby-compiler`.
+
+`PosixNative` gives picoruby-polyfill the POSIX functions that no built-in gem of the host build hands to Ruby. `picoruby-posix-native` depends on `mruby-io`, reads `struct mrb_io` and the `MRB_O_*` values from its `include/mruby/io.h`, and defines these module functions. Each raises the `SystemCallError` of `errno` when the call fails.
+
+| Module function | Calls | Returns |
+| --- | --- | --- |
+| `stat(path)`, `lstat(path)`, `fstat(fd)` | `stat`, `lstat`, `fstat` | Array of `dev`, `ino`, `mode`, `nlink`, `uid`, `gid`, `rdev`, `size`, `blksize`, `blocks`, the seconds and nanoseconds of `atime`, `mtime`, `ctime` and the birth time (`nil` where `struct stat` has none), and the `major` and `minor` of `dev` and `rdev` |
+| `fcntl(fd, cmd, arg)` | `fcntl` | Integer |
+| `lseek(fd, offset, whence)` | `lseek` | Integer offset |
+| `read_pending(io)` | none: `buf->len` of the IO's `struct mrb_io` | Integer, the bytes the IO has read ahead |
+| `setpgid(pid, pgid)`, `getpgid(pid)`, `getpgrp` | `setpgid`, `getpgid`, `getpgrp` | Integer |
+| `getgroups` | `getgroups` | Array of Integer |
+| `spawn(command, in, out, err, pgroup)` | `fork`, then in the child `setpgid(0, pgroup)` when `pgroup` is not `nil`, `dup2` of the three descriptors, closing the rest from 3, and `execl("/bin/sh", "sh", "-c", command)`, as `mrb_hal_io_spawn_process` of `mruby-io` does | Integer pid. A failed `setpgid` in the child reaches the parent through a close-on-exec pipe and is raised there |
+
+Its constants are `OPEN_FLAGS`, a Hash from each name of `MRB_O_*` whose `O_*` the platform defines, and `BINARY` and `SHARE_DELETE`, to the pair of the platform's value (0 for `BINARY` and `SHARE_DELETE` where the platform lacks them) and the `MRB_O_*` value; `F_GETFL` and `F_SETFL`; and `SEEK_DATA`, `SEEK_HOLE` and `EHWPOISON` where the platform defines them.
 
 `examples/rails/template.rb` is a Rails app template. It writes three places in the generated app:
 
